@@ -1,3 +1,5 @@
+V49 — Instant Finish: los coches finalizados se retiran de pista, minimapa, audio y colisiones; posición inmediata, actualizada según orden del servidor. La sala y las copas mantienen las reglas anteriores. Actualizar HTML y server.js juntos.
+
 GRID RUSH.IO v48 — EXPANDED WORLD GRID
 
 ACTUALIZACIÓN EN RENDER
