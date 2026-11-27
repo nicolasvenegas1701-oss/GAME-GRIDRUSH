@@ -1,47 +1,47 @@
-GRID RUSH.IO v42 — OPEN MINIMAP
+GRID RUSH.IO v45 — OPTIONAL DRIVER ACCOUNTS
 
 ACTUALIZACIÓN EN RENDER
-Subir juntos al repositorio existente los archivos GridRush_v39_Multiplayer.html y server.js.
-Se conservan los nombres originales por compatibilidad con la configuración del servicio.
-Opcional: reemplazar LEEME.txt. Confirmar todos los archivos en un solo commit.
-Comando de construcción: node --check server.js
-Comando de inicio: node server.js
-Node.js 18+ (20+ recomendado). Sin dependencias externas. Usa PORT o 8080 y 0.0.0.0.
-Render puede desplegar automáticamente al detectar el commit. El despliegue interrumpe
-las salas activas, que se almacenan en memoria. Recargar el juego tras el despliegue.
+1. Descomprimir y subir juntos a la raíz del repositorio: GridRush_v39_Multiplayer.html,
+   server.js, accounts.js, package.json y LEEME.txt. Mantener los nombres.
+   No subir node_modules, archivos .env ni la cadena de conexión de la base de datos.
+2. En Render > Settings, cambiar Build Command a: npm install && npm run check
+   Start Command: node server.js. Recomendado Node 22 LTS (mínimo 20).
+3. En Neon (https://neon.com/) crear un proyecto PostgreSQL y copiar su Connection string
+   en Connect (la URL PostgreSQL con SSL, idealmente con pooling).
+4. En Render > Environment, añadir una variable DATABASE_URL con esa URL como valor.
+   Guardar y desplegar el último commit. Las tablas gr_users y gr_sessions se crean
+   automáticamente la primera vez que se usa Mi cuenta. No hace falta crear tablas manualmente.
+   Mantener la misma base de datos al desplegar futuras actualizaciones.
+5. Si no se configura DATABASE_URL o la base no está disponible, el juego sigue funcionando
+   como invitado; el menú Mi cuenta informa de la situación. No hay cuentas en memoria.
+   Abrir el HTML local permite jugar en solitario, no registrar usuarios.
+6. Avisar antes de desplegar: las salas activas se guardan en memoria y se interrumpen.
 
-PARTIDA PRIVADA
-1. Escribir el nombre y elegir Partida privada.
-2. Crear sala o introducir el código de una letra y seis cifras.
-3. Dentro de la sala, cada piloto elige una escudería libre (máximo 14 jugadores).
-4. El anfitrión selecciona uno de los 10 circuitos. Todos reciben esa selección.
-5. El anfitrión activa o desactiva «Llenar con IA» (activado por defecto).
-   Activado: se completan las 14 plazas. Desactivado: solo los humanos de la sala.
-   El ajuste se conserva al regresar a la sala y solo se puede cambiar antes de correr.
-   El anfitrión inicia cuando todos hayan elegido escudería.
-6. Cuando todos los humanos conectados terminan, se muestran resultados 6,5 segundos
-   y todos vuelven a la misma sala. Si alguien no termina, hay un límite de 90 segundos
-   desde el primer humano que finaliza; luego se muestra el fin de sesión.
-7. Se conservan el código, los nombres y las escuderías. Se puede cambiar de circuito
-   y escudería e iniciar otra carrera sin crear una sala nueva.
+CUENTAS
+- Invitado es la opción por defecto. El nombre de invitado se escribe libremente (máx. 14).
+- Mi cuenta permite crear usuario único (3–14 letras ASCII, números, guiones o guiones bajos;
+  comparación sin distinguir mayúsculas) y contraseña de 8–128 caracteres.
+- Sin correo ni teléfono. La cuenta es opcional incluso para crear y unirse a salas privadas.
+- Sesiones de 30 días con cookie HttpOnly, SameSite=Strict y Secure en Render.
+- Contraseñas con scrypt, sal aleatoria y comparación en tiempo constante; sesiones y códigos
+  de recuperación almacenados como hashes. Se limitan los intentos de acceso y hashes simultáneos.
+- Guarda el código de recuperación de 64 caracteres al registrar una cuenta. Es de un solo uso;
+  al recuperar la cuenta se emite uno nuevo y se cierran las sesiones anteriores. Sin él no hay
+  recuperación automática. No compartir el código con nadie.
+- La sala muestra CUENTA o INV. para distinguir identidades. Un invitado puede usar un nombre
+  visible coincidente, pero no tiene sesión de esa cuenta. Los nombres de cuenta se verifican
+  en servidor al entrar; el usuario de cuenta no se duplica dentro de una misma sala.
+- No incluye todavía estadísticas persistentes, rankings, antitrampas ni recuperación por soporte.
 
-RED
-Estados de carrera por HTTP hasta unas 16,7 veces por segundo (según latencia),
-con marcas de tiempo, búfer adaptativo de 180–480 ms y predicción limitada a 140 ms
-cuando faltan muestras. Los coches remotos no se desplazan por correcciones locales
- de colisión. Las colisiones siguen afectando los coches simulados localmente.
-La espera en sala consulta el servidor aproximadamente dos veces por segundo.
+PARTIDAS PRIVADAS
+Crear sala o unirse por código. Dentro de la sala se elige escudería. El anfitrión selecciona
+circuito, activa/desactiva Llenar con IA e inicia la carrera. Después de finalizar todos vuelven
+a la misma sala. 14 plazas como máximo, 10 circuitos, 7 vueltas. Pública sigue pendiente.
+Protocolo de sala 45: cada jugador recibe una clave privada de sala distinta de su ID público.
+Los clientes de versiones anteriores deben recargar tras el despliegue.
 
 PRUEBAS LOCALES
-Ejecutar node server.js y abrir http://localhost:8080. Para LAN, los invitados
-abren http://IP-DEL-ANFITRION:8080 desde la misma red. Para Internet todos deben
-usar el mismo dominio HTTPS de Render. Solitario funciona también como HTML local.
-Partida pública continúa pendiente.
-
-LIMITACIONES
-El servidor retransmite estados; no ejecuta física autoritativa ni tiene antitrampas.
-El anfitrión simula la IA y su desconexión cierra la carrera. La fluidez con latencia
-real, 14 jugadores remotos y WebGL requiere pruebas en producción. Los reinicios
-eliminan las salas. El código de invitación no sustituye la autenticación.
-
-V42: minimapa ampliado, sin panel ni fondo, ruta próxima en amarillo. Solo cambia el HTML; server.js se conserva sin cambios.
+npm install (solo necesario para cuentas con DATABASE_URL); npm run check; node server.js.
+Abrir http://localhost:8080. Para probar cuentas, configurar DATABASE_URL a una base de prueba
+separada y usar HTTPS en producción. Para LAN, invitados abren http://IP-DEL-HOST:8080.
+En Internet, usar el mismo dominio HTTPS. Nunca usar contraseñas reales en pruebas.
