@@ -3,6 +3,14 @@
 const crypto=require('node:crypto'), {promisify}=require('node:util');
 const scrypt=promisify(crypto.scrypt);
 const configured=!!process.env.DATABASE_URL;
+// Diagnostic output: never log URLs, credentials, request bodies, or raw exceptions.
+function accountDiagnostic(stage,e){
+ const code=String(e?.code||'UNKNOWN');
+ const safe=/^(?:[0-9A-Z_]{3,55})$/.test(code)?code:'UNKNOWN';
+ console.warn('[GRIDRUSH ACCOUNTS] '+stage+' code='+safe);
+}
+console.info('[GRIDRUSH ACCOUNTS] DATABASE_URL '+(configured?'configured':'missing'));
+if(configured&&!/^postgres(?:ql)?:\/\//i.test(process.env.DATABASE_URL))console.warn('[GRIDRUSH ACCOUNTS] Invalid connection string format (expected postgresql://)');
 const COOKIE='gridrush_session', DAYS=30, SESSION_SECONDS=DAYS*86400;
 const error=(message,status=400)=>Object.assign(new Error(message),{status});
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
@@ -20,7 +28,7 @@ CREATE TABLE IF NOT EXISTS gr_sessions (
 CREATE INDEX IF NOT EXISTS gr_sessions_expiry ON gr_sessions(expires_at);`;
 async function db(){
  if(!configured)throw error('Las cuentas aún no están habilitadas. Puedes jugar como invitado.',503);
- if(!initPromise){initPromise=(async()=>{if(!pool){const {Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:10000,idleTimeoutMillis:30000,query_timeout:12000});pool.on('error',()=>{});}await pool.query(schema);return pool;})().catch(()=>{initPromise=null;throw error('Las cuentas no están disponibles temporalmente. Puedes jugar como invitado.',503);});}
+ if(!initPromise){initPromise=(async()=>{if(!pool){const {Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:10000,idleTimeoutMillis:30000,query_timeout:12000});pool.on('error',()=>{});}await pool.query(schema);console.info('[GRIDRUSH ACCOUNTS] Database schema ready');return pool;})().catch(e=>{accountDiagnostic('Database initialization failed',e);initPromise=null;throw error('Las cuentas no están disponibles temporalmente. Puedes jugar como invitado.',503);});}
  return initPromise;
 }
 function rate(req,kind,key=''){
@@ -45,7 +53,7 @@ async function newSession(q,req,userId){const raw=random(),previous=token(req);i
 async function tx(p,fn){const c=await p.connect();try{await c.query('BEGIN');const out=await fn(c);await c.query('COMMIT');return out;}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}}
 async function auth(req,res,action,b){
  sameOrigin(req);
- if(action==='status'){if(!configured)return {available:false,user:null};try{await db();const u=await current(req);return {available:true,user:u?.username||null};}catch{return {available:false,user:null};}}
+ if(action==='status'){if(!configured)return {available:false,user:null};try{await db();const u=await current(req);return {available:true,user:u?.username||null};}catch(e){if(e?.status!==503)accountDiagnostic('Account status failed',e);return {available:false,user:null};}}
  if(action==='logout'){const t=token(req);if(t&&configured){const p=await db();await p.query('DELETE FROM gr_sessions WHERE token_hash=$1',[t]);}cookie(req,res,'',0);return {ok:true};}
  if(!['register','login','recover'].includes(action))throw error('No encontrado',404);
  const name=username(b.username),key=name.toLowerCase(),pass=password(b.password);rate(req,action,key);const p=await db();
