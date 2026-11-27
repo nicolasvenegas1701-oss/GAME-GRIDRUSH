@@ -1,0 +1,38 @@
+GRID RUSH.IO v39 — WORLD FORMULA SERIES
+PARTIDAS PRIVADAS (prototipo multijugador)
+
+ARCHIVOS
+GridRush_v39_Multiplayer.html — juego, funciona solo offline si se abre como archivo.
+server.js — servidor de salas y sincronización. Node.js 18 o superior recomendado (20+).
+No hay dependencias npm ni instalaciones adicionales del juego.
+
+JUGAR EN LA MISMA RED (Wi-Fi / LAN)
+1. Instala Node.js si no está instalado (https://nodejs.org/).
+2. Descomprime el ZIP. Abre Terminal o PowerShell en esta carpeta.
+3. Ejecuta: node server.js
+4. En el computador anfitrión, abre http://localhost:8080 en el navegador.
+5. Los demás abren http://IP-DEL-ANFITRION:8080 (sustituir IP por la IP local del equipo).
+   macOS: Ajustes del Sistema > Red > Wi-Fi > Detalles > TCP/IP.
+   Windows: ipconfig en PowerShell y busca la dirección IPv4.
+   Si el firewall lo solicita, permite Node.js en redes privadas de confianza.
+6. En el menú, elige Partida privada. Selecciona piloto, escudería y circuito; pulsa Crear sala.
+7. Comparte el código (una letra y seis dígitos) y la URL del servidor.
+8. Los invitados eligen una escudería libre, introducen el código y pulsan Unirse.
+9. El anfitrión inicia la carrera. El circuito, clima y cuenta regresiva son compartidos.
+   Hasta 14 jugadores humanos; plazas libres completadas por IA. Solitario no necesita servidor.
+   Partida pública está reservada para una futura actualización.
+
+JUGAR POR INTERNET
+Despliega esta carpeta en un alojamiento compatible con Node.js y HTTPS, con comando de inicio
+node server.js. El servidor escucha en 0.0.0.0 y usa la variable PORT o el puerto 8080.
+Todos los jugadores deben abrir la misma URL del alojamiento. El código no sirve entre servidores distintos.
+No se incluye alojamiento activo. No publiques el puerto local directamente a Internet sin protección.
+
+LIMITACIONES DE ESTA VERSION
+El servidor guarda las salas en memoria (reiniciar el proceso las elimina). No admite unirse cuando
+la carrera ya comenzó. Si el anfitrión se desconecta, la carrera se cierra; no hay migración de anfitrión
+en carrera. Cada cliente simula su coche y el anfitrión simula la IA: el servidor retransmite estados
+aproximadamente 8 veces por segundo; los coches remotos interpolan posiciones. Las colisiones pueden
+variar con latencia. No hay antitrampas, cuentas, cifrado en LAN, reconexión persistente, ni matchmaking.
+El código sirve como invitación, no como protección criptográfica de acceso. Para publicación abierta
+se recomienda HTTPS, limitación de solicitudes, autenticación y física autoritativa en servidor.
