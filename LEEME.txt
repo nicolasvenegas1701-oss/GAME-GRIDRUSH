@@ -1,38 +1,47 @@
-GRID RUSH.IO v39 — WORLD FORMULA SERIES
-PARTIDAS PRIVADAS (prototipo multijugador)
+GRID RUSH.IO v42 — OPEN MINIMAP
 
-ARCHIVOS
-GridRush_v39_Multiplayer.html — juego, funciona solo offline si se abre como archivo.
-server.js — servidor de salas y sincronización. Node.js 18 o superior recomendado (20+).
-No hay dependencias npm ni instalaciones adicionales del juego.
+ACTUALIZACIÓN EN RENDER
+Subir juntos al repositorio existente los archivos GridRush_v39_Multiplayer.html y server.js.
+Se conservan los nombres originales por compatibilidad con la configuración del servicio.
+Opcional: reemplazar LEEME.txt. Confirmar todos los archivos en un solo commit.
+Comando de construcción: node --check server.js
+Comando de inicio: node server.js
+Node.js 18+ (20+ recomendado). Sin dependencias externas. Usa PORT o 8080 y 0.0.0.0.
+Render puede desplegar automáticamente al detectar el commit. El despliegue interrumpe
+las salas activas, que se almacenan en memoria. Recargar el juego tras el despliegue.
 
-JUGAR EN LA MISMA RED (Wi-Fi / LAN)
-1. Instala Node.js si no está instalado (https://nodejs.org/).
-2. Descomprime el ZIP. Abre Terminal o PowerShell en esta carpeta.
-3. Ejecuta: node server.js
-4. En el computador anfitrión, abre http://localhost:8080 en el navegador.
-5. Los demás abren http://IP-DEL-ANFITRION:8080 (sustituir IP por la IP local del equipo).
-   macOS: Ajustes del Sistema > Red > Wi-Fi > Detalles > TCP/IP.
-   Windows: ipconfig en PowerShell y busca la dirección IPv4.
-   Si el firewall lo solicita, permite Node.js en redes privadas de confianza.
-6. En el menú, elige Partida privada. Selecciona piloto, escudería y circuito; pulsa Crear sala.
-7. Comparte el código (una letra y seis dígitos) y la URL del servidor.
-8. Los invitados eligen una escudería libre, introducen el código y pulsan Unirse.
-9. El anfitrión inicia la carrera. El circuito, clima y cuenta regresiva son compartidos.
-   Hasta 14 jugadores humanos; plazas libres completadas por IA. Solitario no necesita servidor.
-   Partida pública está reservada para una futura actualización.
+PARTIDA PRIVADA
+1. Escribir el nombre y elegir Partida privada.
+2. Crear sala o introducir el código de una letra y seis cifras.
+3. Dentro de la sala, cada piloto elige una escudería libre (máximo 14 jugadores).
+4. El anfitrión selecciona uno de los 10 circuitos. Todos reciben esa selección.
+5. El anfitrión activa o desactiva «Llenar con IA» (activado por defecto).
+   Activado: se completan las 14 plazas. Desactivado: solo los humanos de la sala.
+   El ajuste se conserva al regresar a la sala y solo se puede cambiar antes de correr.
+   El anfitrión inicia cuando todos hayan elegido escudería.
+6. Cuando todos los humanos conectados terminan, se muestran resultados 6,5 segundos
+   y todos vuelven a la misma sala. Si alguien no termina, hay un límite de 90 segundos
+   desde el primer humano que finaliza; luego se muestra el fin de sesión.
+7. Se conservan el código, los nombres y las escuderías. Se puede cambiar de circuito
+   y escudería e iniciar otra carrera sin crear una sala nueva.
 
-JUGAR POR INTERNET
-Despliega esta carpeta en un alojamiento compatible con Node.js y HTTPS, con comando de inicio
-node server.js. El servidor escucha en 0.0.0.0 y usa la variable PORT o el puerto 8080.
-Todos los jugadores deben abrir la misma URL del alojamiento. El código no sirve entre servidores distintos.
-No se incluye alojamiento activo. No publiques el puerto local directamente a Internet sin protección.
+RED
+Estados de carrera por HTTP hasta unas 16,7 veces por segundo (según latencia),
+con marcas de tiempo, búfer adaptativo de 180–480 ms y predicción limitada a 140 ms
+cuando faltan muestras. Los coches remotos no se desplazan por correcciones locales
+ de colisión. Las colisiones siguen afectando los coches simulados localmente.
+La espera en sala consulta el servidor aproximadamente dos veces por segundo.
 
-LIMITACIONES DE ESTA VERSION
-El servidor guarda las salas en memoria (reiniciar el proceso las elimina). No admite unirse cuando
-la carrera ya comenzó. Si el anfitrión se desconecta, la carrera se cierra; no hay migración de anfitrión
-en carrera. Cada cliente simula su coche y el anfitrión simula la IA: el servidor retransmite estados
-aproximadamente 8 veces por segundo; los coches remotos interpolan posiciones. Las colisiones pueden
-variar con latencia. No hay antitrampas, cuentas, cifrado en LAN, reconexión persistente, ni matchmaking.
-El código sirve como invitación, no como protección criptográfica de acceso. Para publicación abierta
-se recomienda HTTPS, limitación de solicitudes, autenticación y física autoritativa en servidor.
+PRUEBAS LOCALES
+Ejecutar node server.js y abrir http://localhost:8080. Para LAN, los invitados
+abren http://IP-DEL-ANFITRION:8080 desde la misma red. Para Internet todos deben
+usar el mismo dominio HTTPS de Render. Solitario funciona también como HTML local.
+Partida pública continúa pendiente.
+
+LIMITACIONES
+El servidor retransmite estados; no ejecuta física autoritativa ni tiene antitrampas.
+El anfitrión simula la IA y su desconexión cierra la carrera. La fluidez con latencia
+real, 14 jugadores remotos y WebGL requiere pruebas en producción. Los reinicios
+eliminan las salas. El código de invitación no sustituye la autenticación.
+
+V42: minimapa ampliado, sin panel ni fondo, ruta próxima en amarillo. Solo cambia el HTML; server.js se conserva sin cambios.
