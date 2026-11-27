@@ -1,4 +1,4 @@
-GRID RUSH.IO v45 — OPTIONAL DRIVER ACCOUNTS
+GRID RUSH.IO v48 — EXPANDED WORLD GRID
 
 ACTUALIZACIÓN EN RENDER
 1. Descomprimir y subir juntos a la raíz del repositorio: GridRush_v39_Multiplayer.html,
@@ -36,7 +36,7 @@ CUENTAS
 PARTIDAS PRIVADAS
 Crear sala o unirse por código. Dentro de la sala se elige escudería. El anfitrión selecciona
 circuito, activa/desactiva Llenar con IA e inicia la carrera. Después de finalizar todos vuelven
-a la misma sala. 14 plazas como máximo, 10 circuitos, 7 vueltas. Pública sigue pendiente.
+a la misma sala. 20 plazas como máximo, 10 circuitos, 7 vueltas. Pública sigue pendiente.
 Protocolo de sala 45: cada jugador recibe una clave privada de sala distinta de su ID público.
 Los clientes de versiones anteriores deben recargar tras el despliegue.
 
@@ -45,3 +45,13 @@ npm install (solo necesario para cuentas con DATABASE_URL); npm run check; node 
 Abrir http://localhost:8080. Para probar cuentas, configurar DATABASE_URL a una base de prueba
 separada y usar HTTPS en producción. Para LAN, invitados abren http://IP-DEL-HOST:8080.
 En Internet, usar el mismo dominio HTTPS. Nunca usar contraseñas reales en pruebas.
+
+V46 — COPAS PRIVADAS
+El anfitrión selecciona Carrera individual, Copa Fácil (Italian Speed Ring, Austrian Mountain Ring, Desert International Circuit), Copa Media (British Racing Park, São Paulo Raceway, Island Racing Circuit) o Copa Difícil (Riviera Street Circuit, Ardennes Circuit, Sakura Circuit, Texas Grand Circuit). 7 vueltas por circuito. Se vuelve a la sala y el anfitrión inicia la siguiente carrera. Escuderías, participantes e IA se fijan al comenzar. No se permiten nuevas incorporaciones durante la copa. Los pilotos que se desconectan conservan puntos pero no son reemplazados. El anfitrión puede cancelar en el lobby.
+Puntos: 25,18,15,12,10,8,6,4,2,1; demás 0. No finalizados: 0. Desempate: mejores puestos acumulados, último resultado y orden fijo de escudería si persiste empate. Tras 90 segundos desde la primera llegada o 20 minutos desde la salida se cierra la carrera. El campeón puede ser IA. Clasificación temporal en memoria; se pierde al reiniciar el servidor o cerrar la sala. No requiere Neon. No es un sistema antitrampas; los tiempos provienen de los clientes.
+
+V47 — PARRILLA DE COPA
+La primera carrera conserva la parrilla habitual. Desde la segunda, el orden de llegada de la carrera anterior define la salida; P1 obtiene la pole, P2 sale segundo y así sucesivamente. Los no finalizados salen detrás, en orden de escudería. Si un piloto deja la sala, se compacta la parrilla sin huecos. Se aplica a humanos e IA; los puntos acumulados y el modo carrera individual no cambian. La sala muestra la próxima parrilla.
+
+V48 — PARRILLA AMPLIADA
+20 escuderías, 20 monoplazas como máximo (19 IA en solitario). Se mantienen los 10 circuitos y el sistema de puntos de la copa: P11–P20 no reciben puntos. Se conservan las reglas de pole. El audio prioriza hasta 13 rivales cercanos. Actualizar HTML y servidor juntos; recargar todos los clientes.
