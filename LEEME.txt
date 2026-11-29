@@ -1,3 +1,5 @@
+V59 — Weather Control: clima aleatorio en solitario y salas públicas/privadas, 10% de lluvia tras una carrera seca y 0% tras una mojada. En salas privadas, el anfitrión puede elegir seco, lluvia o aleatorio antes de cada carrera, incluso entre rondas de copa. Lluvia manual permite repetición intencional. El servidor decide y sincroniza el clima online. Actualizar los cinco archivos juntos; protocolo 59.
+
 V49 — Instant Finish: los coches finalizados se retiran de pista, minimapa, audio y colisiones; posición inmediata, actualizada según orden del servidor. La sala y las copas mantienen las reglas anteriores. Actualizar HTML y server.js juntos.
 
 GRID RUSH.IO v48 — EXPANDED WORLD GRID

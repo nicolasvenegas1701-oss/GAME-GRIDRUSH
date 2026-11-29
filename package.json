@@ -1,8 +1,8 @@
 {
   "name": "gridrush-io",
-  "version": "58.0.0",
+  "version": "59.0.0",
   "private": true,
-  "description": "GRID RUSH.IO — Public Racing & AFK",
+  "description": "GRID RUSH.IO — Weather Control",
   "scripts": {
     "start": "node server.js",
     "check": "node --check server.js && node --check accounts.js"
