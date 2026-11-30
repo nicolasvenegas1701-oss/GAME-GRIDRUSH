@@ -95,3 +95,5 @@ V69: superficie física independiente del cronometraje, recuperación de tracci�
 V70: se elimina la reincorporación automática y manual (R). Se conservan la física y AFK de V69, incluido el protocolo 69. Solo es necesario actualizar el HTML si V69 ya está instalada.
 
 V71: conducción exclusivamente manual para jugadores en todos los modos y circuitos. Se verifica la eliminación de la función de retorno, su temporizador y la tecla R. Protocolo 71 obligatorio para todas las solicitudes multijugador; el servidor no permite almacenar el HTML en caché. Actualizar los cinco archivos y recargar todas las pestañas. La IA conserva su conducción por trayectoria; no se modifica el AFK ni la física de V70.
+
+V73: transmisión automática progresiva, corte de par suave (0,26 s al subir y 0,22 s al bajar), RPM compartidas entre HUD y audio. Velocidad máxima adaptada a la pendiente hasta ±3,5 %. Protocolo 73 obligatorio; actualizar todos los archivos.
