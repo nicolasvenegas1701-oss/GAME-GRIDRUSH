@@ -97,3 +97,5 @@ V70: se elimina la reincorporación automática y manual (R). Se conservan la f�
 V71: conducción exclusivamente manual para jugadores en todos los modos y circuitos. Se verifica la eliminación de la función de retorno, su temporizador y la tecla R. Protocolo 71 obligatorio para todas las solicitudes multijugador; el servidor no permite almacenar el HTML en caché. Actualizar los cinco archivos y recargar todas las pestañas. La IA conserva su conducción por trayectoria; no se modifica el AFK ni la física de V70.
 
 V73: transmisión automática progresiva, corte de par suave (0,26 s al subir y 0,22 s al bajar), RPM compartidas entre HUD y audio. Velocidad máxima adaptada a la pendiente hasta ±3,5 %. Protocolo 73 obligatorio; actualizar todos los archivos.
+
+V74: ancho de asfalto 62 unidades en Mónaco (antes 56) y 70 en los otros 12 circuitos (antes 64). Parrilla con separación lateral de 34 unidades (antes 30). Márgenes, barreras, túnel, pianos, terreno, IA y detección de superficie usan el nuevo ancho. Geometría central, transmisión y AFK sin cambios. Protocolo 74 obligatorio: actualizar todos los archivos.
