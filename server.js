@@ -6,7 +6,7 @@ const rooms=new Map(),tokens=new Map(); const MAX=20, TTL=30000, FINISH_GRACE=90
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 function code(){let s;do{s=String.fromCharCode(65+crypto.randomInt(26))+String(crypto.randomInt(1000000)).padStart(6,'0')}while(rooms.has(s));return s}
 
-const CUP_DEFS={easy:{name:'Copa Fácil',tracks:[0,6,7]},medium:{name:'Copa Media',tracks:[2,4,8]},hard:{name:'Copa Difícil',tracks:[1,3,5,9]}};
+const CUP_DEFS={easy:{name:'Copa Fácil',tracks:[0,6,7]},medium:{name:'Copa Media',tracks:[2,4,8]},hard:{name:'Copa Difícil',tracks:[1,3,5,9]},heritage:{name:'Copa 1985',tracks:[10,11,12]}};
 const POINTS=[25,18,15,12,10,8,6,4,2,1], CUP_LIMIT=20*60*1000;
 const AI_NAMES=["Rafael Monteiro", "Luca Ferretti", "Viktor Adler", "Oliver Hawthorne", "Santiago Valdés", "Elias Van Doren", "Étienne Moreau", "Alejandro Ferrer", "Erik Lindström", "Kaito Takamori", "Nicolás Arancibia", "Alexander Brooks", "Jack Sullivan", "Mikael Koskinen", "Amara Ndlovu", "Marek Zielinski", "Isabel Duarte", "Jiho Park", "Noah Keller", "Mateo Quiroga"];
 const cupLocked=r=>!!r.cup&&!r.cup.complete;
@@ -28,7 +28,7 @@ function finishOrder(r){return [...r.players.map(p=>({key:p.id,slot:p.slot,state
 function scoreCup(r){const c=r.cup;if(!c||c.complete||c.completed>c.index)return;const finishers=finishOrder(r);const results=[];for(const e of c.entries){let i=finishers.findIndex(f=>f.key===e.key);let rank=i<0?null:i+1,points=rank?(POINTS[i]||0):0;e.points+=points;e.lastRank=rank;if(rank){e.counts[i]++;e.finished++;}results.push({key:e.key,name:e.name,team:e.team,ai:e.ai,rank,points});}c.last=results.sort((a,b)=>(a.rank??99)-(b.rank??99)||a.team-b.team);c.completed++;if(c.completed===CUP_DEFS[c.level].tracks.length)c.complete=true;}
 
 const validTeam=t=>Number.isInteger(t)&&t>=0&&t<MAX;
-const validTrack=t=>Number.isInteger(t)&&t>=0&&t<10;
+const validTrack=t=>Number.isInteger(t)&&t>=0&&t<13;
 function add(r,b){if(r.players.length>=MAX)throw fail('Sala llena');if(b.accountId&&r.players.some(q=>q.accountId===b.accountId))throw fail('Tu cuenta ya está en esta sala.');const p={registered:!!b.registered,accountId:b.accountId||null,name:String(b.name||'Player').trim().slice(0,14)||'Player',team:null,id:crypto.randomUUID(),roomKey:crypto.randomBytes(32).toString('hex'),last:Date.now(),state:null,connected:true};r.players.push(p);tokens.set(p.id,r);return p}
 function remove(r,p){if(r.phase==='race'){p.connected=false;return;}r.players=r.players.filter(q=>q!==p);tokens.delete(p.id);if(!r.players.length)rooms.delete(r.code);else if(r.host===p.id)r.host=r.players[0].id;}
 // Rank the field on a common server clock, not on delayed visual positions.
@@ -45,7 +45,7 @@ function liveRaceOrder(r,now){
  if(j>i+1)rows.splice(i,j-i,...rows.slice(i,j).sort((a,b)=>(prev.get(a.slot)??a.slot)-(prev.get(b.slot)??b.slot)||a.slot-b.slot));i=j;}
  r.liveOrder=rows.map(e=>e.slot);return rows.map(({slot,progress})=>({slot,progress}));
 }
-function snapshot(r,p){return {version:62,raceOrder:liveRaceOrder(r,Date.now()),weatherMode:r.weatherMode,public:!!r.public,publicAt:r.publicAt||null,afkMs:AFK_MS,finishOrder:finishOrder(r).map(x=>({slot:x.slot,finish:x.state.finish})),cupLevel:r.cupLevel||"single",cup:cupView(r),fillAI:r.fillAI,code:r.code,id:p.id,key:p.roomKey,host:r.host,track:r.track,phase:r.phase,round:r.round,startAt:r.startAt,wet:r.wet,now:Date.now(),returnAt:r.returnAt||null,firstFinishAt:r.firstFinishAt||null,players:r.players.map(q=>({id:q.id,name:q.name,registered:q.registered,team:q.team,slot:q.slot,connected:q.connected!==false,retired:q.retired||null,idleSince:q.lastInputAt||null,state:q.state})),ai:r.ai,botStates:r.botStates,reason:r.reason||''}}
+function snapshot(r,p){return {version:67,raceOrder:liveRaceOrder(r,Date.now()),weatherMode:r.weatherMode,public:!!r.public,publicAt:r.publicAt||null,afkMs:AFK_MS,finishOrder:finishOrder(r).map(x=>({slot:x.slot,finish:x.state.finish})),cupLevel:r.cupLevel||"single",cup:cupView(r),fillAI:r.fillAI,code:r.code,id:p.id,key:p.roomKey,host:r.host,track:r.track,phase:r.phase,round:r.round,startAt:r.startAt,wet:r.wet,now:Date.now(),returnAt:r.returnAt||null,firstFinishAt:r.firstFinishAt||null,players:r.players.map(q=>({id:q.id,name:q.name,registered:q.registered,team:q.team,slot:q.slot,connected:q.connected!==false,retired:q.retired||null,idleSince:q.lastInputAt||null,state:q.state})),ai:r.ai,botStates:r.botStates,reason:r.reason||''}}
 const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 function state(v,now,previous){if(!v||!finite(v.x,-100,30000)||!finite(v.y,-100,30000)||!finite(v.a,-1e7,1e7)||!finite(v.speed,-100,350)||!finite(v.progress,-1000,200000)||!finite(v.lane,-200,200))return null;const sampleAt=finite(v.sampleAt,now-1000,now+100)?Math.min(now,v.sampleAt):now;
  const span=previous?(sampleAt-previous.sampleAt)/1000:0;
@@ -69,7 +69,7 @@ function publicLobby(r,now){
  if(!r.publicAt)r.publicAt=now+PUBLIC_WAIT;
  if(now>=r.publicAt)startRace(r,now);
 }
-function makeRoom(b,now,isPublic){if(rooms.size>=500)throw fail('Servidor lleno',503);const r={code:code(),public:isPublic,publicAt:null,publicArmed:isPublic,track:isPublic?crypto.randomInt(10):validTrack(b.track)?b.track:0,phase:'lobby',round:0,cupLevel:'single',cup:null,fillAI:true,weatherMode:'random',lastWet:false,players:[],ai:[],botStates:{},last:now};return r;}
+function makeRoom(b,now,isPublic){if(rooms.size>=500)throw fail('Servidor lleno',503);const r={code:code(),public:isPublic,publicAt:null,publicArmed:isPublic,track:isPublic?crypto.randomInt(13):validTrack(b.track)?b.track:0,phase:'lobby',round:0,cupLevel:'single',cup:null,fillAI:true,weatherMode:'random',lastWet:false,players:[],ai:[],botStates:{},last:now};return r;}
 function advance(r,now){if(r.phase==='lobby'){publicLobby(r,now);return;}if(r.phase!=='race')return;
  if(!r.returnAt&&now>=r.startAt)for(const p of r.players)if(p.connected&&p.state?.finish==null&&!p.retired&&now-p.lastInputAt>=AFK_MS){p.retired='afk';}
 const connected=r.players.filter(p=>p.connected);if(!connected.length){r.phase='closed';r.reason='Sala sin jugadores.';return}if(connected.some(p=>p.state?.finish!=null)&&!r.firstFinishAt)r.firstFinishAt=now;if(!r.returnAt&&((connected.every(p=>p.state?.finish!=null||p.retired)&&(!cupLocked(r)||connected.every(p=>p.retired)||r.ai.every(b=>r.botStates[b.slot]?.finish!=null)))||(r.firstFinishAt&&now-r.firstFinishAt>=FINISH_GRACE)||(cupLocked(r)&&now-r.startAt>=CUP_LIMIT))){if(cupLocked(r))scoreCup(r);r.returnAt=now+RESULTS;}if(r.returnAt&&now>=r.returnAt){for(const p of r.players.filter(p=>!p.connected))tokens.delete(p.id);r.players=connected;for(const p of r.players){p.state=null;p.retired=null;p.lastInputAt=null;delete p.slot}r.phase='lobby';if(cupLocked(r)){r.cup.index=r.cup.completed;r.track=CUP_DEFS[r.cup.level].tracks[r.cup.index];}r.ai=[];r.botStates={};r.startAt=null;r.wet=false;r.returnAt=null;r.firstFinishAt=null;publicLobby(r,now);}}

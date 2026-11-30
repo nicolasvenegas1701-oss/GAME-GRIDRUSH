@@ -76,3 +76,11 @@ v64 - Riviera Roadside Margin
 - Solo Mónaco: terraza lateral pavimentada, transición de desnivel ampliada y edificios alejados del borde.
 - Trazado, ancho de asfalto, física y protocolo de red v62 sin cambios.
 - Para actualizar desde v63 basta reemplazar GridRush_v39_Multiplayer.html.
+
+
+v67 — Heritage 1985
+13 circuitos, nuevas pistas en individual, privado, publico y Copa 1985.
+Actualizar HTML y server.js juntos (protocolo 67).
+Geometria historica adaptada de Jules Roy / F1DB, detroit-2, nurburgring-2, imola-1, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Fuente: https://github.com/f1db/f1db/tree/main/src/assets/circuits/black
+Modificaciones: muestreo de curvas, escala, origen, sentido y adaptacion para el motor del juego. Elevaciones y edificios aproximados.
