@@ -70,3 +70,9 @@ No requiere cambios en DATABASE_URL ni en las cuentas.
 
 
 v62 — Race Timing: progreso continuo y clasificación de servidor. Actualizar HTML y server.js juntos (protocolo 62).
+
+
+v64 - Riviera Roadside Margin
+- Solo Mónaco: terraza lateral pavimentada, transición de desnivel ampliada y edificios alejados del borde.
+- Trazado, ancho de asfalto, física y protocolo de red v62 sin cambios.
+- Para actualizar desde v63 basta reemplazar GridRush_v39_Multiplayer.html.
