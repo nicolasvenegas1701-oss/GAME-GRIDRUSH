@@ -84,3 +84,8 @@ Actualizar HTML y server.js juntos (protocolo 67).
 Geometria historica adaptada de Jules Roy / F1DB, detroit-2, nurburgring-2, imola-1, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Fuente: https://github.com/f1db/f1db/tree/main/src/assets/circuits/black
 Modificaciones: muestreo de curvas, escala, origen, sentido y adaptacion para el motor del juego. Elevaciones y edificios aproximados.
+
+v68 — Visible Barriers
+- Barreras: separación continua del asfalto en los 13 circuitos, colisión orientada según el tamaño del coche y geometría visible con grosor.
+- Eliminado el límite lateral invisible: fuera del asfalto continúa la pérdida progresiva de velocidad. Los límites externos del mapa se mantienen.
+- Trazados, longitud, protocolo de red 67 y servidor sin cambios. Desde v67 basta actualizar el HTML.
