@@ -91,3 +91,5 @@ v68 — Visible Barriers
 - Trazados, longitud, protocolo de red 67 y servidor sin cambios. Desde v67 basta actualizar el HTML.
 
 V69: superficie física independiente del cronometraje, recuperación de tracción, R para reincorporarse al último progreso validado (si hay espacio) y reincorporación automática tras 4 s de bloqueo o de retorno a un tramo incorrecto. AFK: 15 s sin controles, independiente de la velocidad o validez de la posición; pérdida de red se trata aparte. Actualizar HTML y servidor juntos (protocolo 69).
+
+V70: se elimina la reincorporación automática y manual (R). Se conservan la física y AFK de V69, incluido el protocolo 69. Solo es necesario actualizar el HTML si V69 ya está instalada.
