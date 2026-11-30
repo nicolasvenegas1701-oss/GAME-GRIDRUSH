@@ -67,3 +67,6 @@ Actualiza el HTML y server.js juntos. Protocolo 58.
 La búsqueda pública entra en una sala abierta o crea una. Con dos jugadores, comienza una cuenta de 30 segundos; el anfitrión puede iniciar antes. Las copas en curso conservan el inicio manual. Al volver a la sala, el anfitrión puede iniciar otra carrera o la llegada de nuevos jugadores activa la búsqueda automática.
 Los equipos no elegidos se asignan al azar entre los libres. Tras la salida, 15 segundos sin controles de conducción provocan DNF; el jugador permanece en la sala y puede correr en la siguiente carrera.
 No requiere cambios en DATABASE_URL ni en las cuentas.
+
+
+v62 — Race Timing: progreso continuo y clasificación de servidor. Actualizar HTML y server.js juntos (protocolo 62).
