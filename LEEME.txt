@@ -1,3 +1,8 @@
+V97 — Race Timing
+Actualizar los cinco archivos juntos (protocolo 97). Recargar todas las pestañas después del deploy.
+Cronometraje: seguimiento continuo del recorrido, puntos de control virtuales ordenados, vueltas independientes para cada piloto e IA, clasificación común del servidor sin extrapolar posiciones y validación de meta.
+No se modifica la conducción ni la apariencia de los vehículos o circuitos.
+
 v59.1 — Corrección de arranque: inicializa los controles móviles después del estado multijugador. Conserva el protocolo 59 y el control meteorológico de v59.
 
 V59 — Weather Control: clima aleatorio en solitario y salas públicas/privadas, 10% de lluvia tras una carrera seca y 0% tras una mojada. En salas privadas, el anfitrión puede elegir seco, lluvia o aleatorio antes de cada carrera, incluso entre rondas de copa. Lluvia manual permite repetición intencional. El servidor decide y sincroniza el clima online. Actualizar los cinco archivos juntos; protocolo 59.
@@ -99,3 +104,5 @@ V71: conducción exclusivamente manual para jugadores en todos los modos y circu
 V73: transmisión automática progresiva, corte de par suave (0,26 s al subir y 0,22 s al bajar), RPM compartidas entre HUD y audio. Velocidad máxima adaptada a la pendiente hasta ±3,5 %. Protocolo 73 obligatorio; actualizar todos los archivos.
 
 V74: ancho de asfalto 62 unidades en Mónaco (antes 56) y 70 en los otros 12 circuitos (antes 64). Parrilla con separación lateral de 34 unidades (antes 30). Márgenes, barreras, túnel, pianos, terreno, IA y detección de superficie usan el nuevo ancho. Geometría central, transmisión y AFK sin cambios. Protocolo 74 obligatorio: actualizar todos los archivos.
+
+V98 — Random Grid: parrilla completa al azar en carreras privadas y primera carrera de cada copa, incluyendo IA si está habilitada. Las carreras siguientes de copa conservan el resultado anterior; las carreras públicas individuales y el modo solitario no cambian. Protocolo 98: actualizar HTML y server.js juntos.
