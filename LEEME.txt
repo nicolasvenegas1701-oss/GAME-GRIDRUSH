@@ -134,3 +134,5 @@ V106 — Billetera Grid Dollars
 Premios por resultados online de cuenta desde esta versión. Primero 120 GD, segundo 115, hasta 25 en puesto 20. DNF 0. El saldo suma los premios únicos por carrera y cuenta. Columna grid_dollars aditiva, saldo inicial cero.
 
 V107 — Punta de Flecha. Chasis blanco perla, flecha naranja, alas de carbono y halo de escudería. Diseño para garaje y cámaras de carrera. Protocolo 98.
+
+V109 — Matchmaking humano. Casual y Competitivo esperan al menos a dos pilotos y admiten hasta veinte durante la cuenta de 30 segundos. Las plazas libres quedan vacías. La sala pública clásica también usa solo pilotos conectados. IA opcional en privadas.
