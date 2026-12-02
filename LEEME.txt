@@ -129,3 +129,6 @@ V104 — DRIVER HUB Y MATCHMAKING
 V105 — DRIVER HUB VISUAL
 - Interfaz de cuenta ampliada y adaptable a móviles. Incluye imágenes integradas para Inicio, Competitivo, Casual, Privada, Perfil, Ranking y Temporada.
 - Actualización visual del HTML. Compatible con el servidor V104 y el protocolo 98.
+
+V106 — Billetera Grid Dollars
+Premios por resultados online de cuenta desde esta versión. Primero 120 GD, segundo 115, hasta 25 en puesto 20. DNF 0. El saldo suma los premios únicos por carrera y cuenta. Columna grid_dollars aditiva, saldo inicial cero.

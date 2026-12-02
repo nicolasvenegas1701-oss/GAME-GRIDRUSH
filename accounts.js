@@ -66,6 +66,7 @@ const progressionSchema=`CREATE TABLE IF NOT EXISTS gr_race_results (
  PRIMARY KEY(race_id,user_id),
  CHECK ((position IS NULL)=(finish_seconds IS NULL))
 );
+ALTER TABLE gr_race_results ADD COLUMN IF NOT EXISTS grid_dollars smallint NOT NULL DEFAULT 0 CHECK(grid_dollars >= 0);
 CREATE INDEX IF NOT EXISTS gr_results_user_date ON gr_race_results(user_id,started_at DESC);
 CREATE INDEX IF NOT EXISTS gr_results_ranked_season ON gr_race_results(season,user_id) WHERE ranked;`;
 let progressionPromise;
@@ -75,13 +76,16 @@ async function progressionDb(){
 }
 const seasonKey=(ms=Date.now())=>new Date(ms).toISOString().slice(0,7);
 // Idempotent even if a transaction is committed but the connection drops before its response.
+function raceGridDollars(position){
+ return Number.isInteger(position)&&position>=1&&position<=20 ? 25+5*(20-position) : 0;
+}
 async function recordRace(rows){
  if(!rows.length)return;
  const p=await progressionDb();
  await tx(p,async q=>{for(const r of rows)await q.query(`INSERT INTO gr_race_results
- (race_id,user_id,started_at,season,track,public_race,ranked,grid_position,position,finish_seconds,season_points,xp,cup_win)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(race_id,user_id) DO NOTHING`,
- [r.raceId,r.userId,r.startedAt,r.season,r.track,r.publicRace,r.ranked,r.grid,r.position,r.finish,r.points,r.xp,r.cupWin]);});
+ (race_id,user_id,started_at,season,track,public_race,ranked,grid_position,position,finish_seconds,season_points,xp,cup_win,grid_dollars)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT(race_id,user_id) DO NOTHING`,
+ [r.raceId,r.userId,r.startedAt,r.season,r.track,r.publicRace,r.ranked,r.grid,r.position,r.finish,r.points,r.xp,r.cupWin,raceGridDollars(r.position)]);});
 }
 const rankCTE=`WITH scores AS (
  SELECT r.user_id,u.username, sum(r.season_points)::int AS points,
@@ -109,8 +113,8 @@ async function progression(req,action,b){
  count(*) FILTER(WHERE position IS NULL)::int AS dnf, count(*) FILTER(WHERE position=1)::int AS wins,
  count(*) FILTER(WHERE position<=3)::int AS podiums, count(*) FILTER(WHERE grid_position=1)::int AS poles,
  count(*) FILTER(WHERE cup_win)::int AS cups, coalesce(sum(xp),0)::int AS xp,
- coalesce(sum(season_points),0)::int AS points
- FROM gr_race_results WHERE user_id=$1`,[u.id]),p.query(rankCTE+' SELECT rank,points,races,wins FROM ranked WHERE user_id=$2',[now,u.id]),p.query(`SELECT started_at,track,public_race,ranked,grid_position,position,finish_seconds,season_points,xp,cup_win FROM gr_race_results WHERE user_id=$1 ORDER BY started_at DESC,race_id DESC LIMIT 8`,[u.id])]);
+ coalesce(sum(grid_dollars),0) AS grid_dollars, coalesce(sum(season_points),0)::int AS points
+ FROM gr_race_results WHERE user_id=$1`,[u.id]),p.query(rankCTE+' SELECT rank,points,races,wins FROM ranked WHERE user_id=$2',[now,u.id]),p.query(`SELECT started_at,track,public_race,ranked,grid_position,position,finish_seconds,season_points,xp,cup_win,grid_dollars FROM gr_race_results WHERE user_id=$1 ORDER BY started_at DESC,race_id DESC LIMIT 8`,[u.id])]);
  const st=stats.rows[0],xp=st.xp;
  return {username:u.username,season:now,stats:st,level:1+Math.floor(xp/500),levelXP:xp%500,nextLevelXP:500,seasonRank:rank.rows[0]||null,recent:recent.rows};
 }
