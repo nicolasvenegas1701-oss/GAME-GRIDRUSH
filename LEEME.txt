@@ -106,3 +106,22 @@ V73: transmisión automática progresiva, corte de par suave (0,26 s al subir y 
 V74: ancho de asfalto 62 unidades en Mónaco (antes 56) y 70 en los otros 12 circuitos (antes 64). Parrilla con separación lateral de 34 unidades (antes 30). Márgenes, barreras, túnel, pianos, terreno, IA y detección de superficie usan el nuevo ancho. Geometría central, transmisión y AFK sin cambios. Protocolo 74 obligatorio: actualizar todos los archivos.
 
 V98 — Random Grid: parrilla completa al azar en carreras privadas y primera carrera de cada copa, incluyendo IA si está habilitada. Las carreras siguientes de copa conservan el resultado anterior; las carreras públicas individuales y el modo solitario no cambian. Protocolo 98: actualizar HTML y server.js juntos.
+
+
+V103 — PERFILES, ESTADÍSTICAS Y TEMPORADAS (beta)
+- Partiendo exactamente del commit 475c658 / v102 Rebufo. Sustituir los cinco archivos.
+- En Render: Build Command npm install && npm run check; Start Command node server.js.
+- Sin cambios de física, IA, circuitos, copas, reglas de sala ni autenticación existente. Protocolo multijugador 98 conservado (cambios aditivos).
+- Nueva tabla gr_race_results, creada por el servidor al consultar el perfil/ranking o guardar resultados. No se alteran ni eliminan las tablas gr_users ni gr_sessions. No ejecutar migraciones manuales.
+- Se registran carreras online liquidadas por el servidor para usuarios autenticados; solitario/invitados no generan estadísticas. Salas cerradas antes de liquidarse no puntúan. La posición se deriva de la clasificación del servidor; se descartan tiempos de llegada implausibles para estadísticas.
+- XP: 100 por finalizar, +50 victoria o +25 podio, +10 si sale desde pole y termina; 500 XP por nivel; DNF 0 XP. Poles de parrilla (no clasificación cronometrada), copas ganadas, estadísticas históricas y últimas ocho carreras.
+- Ranking provisional: puntos 25/18/15/12/10/8/6/4/2/1 por posición general en carrera pública individual con al menos dos pilotos registrados que terminen con tiempos plausibles; si algún registrado declara un tiempo implausible no puntúa la carrera. Invitados e IA no acumulan puntos. Desempate por victorias, podios, llegadas, usuario. Temporada mensual UTC por fecha de inicio de carrera. Clasificación top 50, selección histórica o por mes.
+- Sin antitrampas completo: la simulación existente sigue siendo client-side, con validaciones del servidor; ranking beta. Guardado idempotente por carrera/usuario y tres intentos; caída del proceso antes del guardado puede perder resultados.
+- No probar registro creando cuentas reales sin autorización; usar rama/DB de pruebas para integración completa.
+
+V104 — DRIVER HUB Y MATCHMAKING
+- El Driver Hub se abre al iniciar sesión. Si la cuenta es nueva, primero se muestra el código de recuperación. Desde el Hub puedes consultar el perfil, el ranking histórico y la temporada actual, jugar en solitario o abrir las salas privadas y copas.
+- Competitivo y Casual usan colas distintas. Esperan a dos pilotos y empiezan automáticamente después de 30 segundos. Si la sala vuelve a quedar con menos de dos pilotos, se reinicia la espera. Puedes elegir escudería o recibir una al azar. El servidor elige circuito; Casual completa la parrilla con IA.
+- Solo Competitivo concede puntos de temporada, con sesión válida al entrar y las mismas comprobaciones de resultados plausibles de V103. Casual y Privada siguen registrando XP y estadísticas para cuentas. La sala pública clásica sigue disponible y registra XP y estadísticas de cuenta. El ranking conserva los resultados históricos guardados.
+- Después de una carrera de matchmaking, usa Volver al Driver Hub para buscar otra partida. Las partidas privadas siguen usando su código y sus controles de anfitrión.
+- Actualizar HTML y server.js juntos. Las rutas nuevas de matchmaking son aditivas y se conserva el protocolo 98. Se usan las mismas tablas de cuentas, sesiones y resultados. Para probar el multijugador, ejecuta node server.js y abre la página que sirve Node. Un HTML abierto desde disco solo permite verificar las funciones locales.

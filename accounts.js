@@ -34,7 +34,7 @@ async function db(){
 function rate(req,kind,key=''){
  const now=Date.now();const ip=String(process.env.RENDER?req.headers['x-forwarded-for']?.split(',').pop()?.trim()||req.socket.remoteAddress:req.socket.remoteAddress).slice(0,100);
  for(const [id,v] of attempts)if(v.until<=now)attempts.delete(id);
- const rules=[[`${kind}:ip:${ip}`,kind==='register'?6:20]];
+ const rules=[[`${kind}:ip:${ip}`,kind==='register'?6:(kind==='profile'||kind==='leaderboard'?120:20)]];
  if(key&&kind!=='register')rules.push([`${kind}:user:${key}`,10]);
  if(attempts.size>10000)throw error('Demasiadas solicitudes. Inténtalo más tarde.',429);
  for(const [id,max] of rules){const v=attempts.get(id);if(v&&v.n>=max)throw error('Demasiados intentos. Espera unos minutos.',429);}
@@ -51,8 +51,73 @@ function sameOrigin(req){const origin=req.headers.origin;if(origin){let u;try{u=
 async function current(req){const t=token(req);if(!t)return null;const p=await db();const {rows}=await p.query('SELECT u.id,u.username FROM gr_sessions s JOIN gr_users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now()',[t]);return rows[0]||null;}
 async function newSession(q,req,userId){const raw=random(),previous=token(req);if(previous)await q.query('DELETE FROM gr_sessions WHERE token_hash=$1',[previous]);await q.query('DELETE FROM gr_sessions WHERE expires_at<=now()');await q.query("INSERT INTO gr_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '30 days')",[digest(raw),userId]);return raw;}
 async function tx(p,fn){const c=await p.connect();try{await c.query('BEGIN');const out=await fn(c);await c.query('COMMIT');return out;}catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}}
+
+// V103: additive, lazy migration. Existing accounts and sessions are never rewritten.
+const progressionSchema=`CREATE TABLE IF NOT EXISTS gr_race_results (
+ race_id uuid NOT NULL, user_id uuid NOT NULL REFERENCES gr_users(id),
+ started_at timestamptz NOT NULL, season varchar(7) NOT NULL,
+ track smallint NOT NULL CHECK(track BETWEEN 0 AND 12),
+ public_race boolean NOT NULL, ranked boolean NOT NULL,
+ grid_position smallint NOT NULL CHECK(grid_position BETWEEN 1 AND 20),
+ position smallint CHECK(position BETWEEN 1 AND 20),
+ finish_seconds double precision CHECK(finish_seconds>=0),
+ season_points smallint NOT NULL CHECK(season_points BETWEEN 0 AND 25),
+ xp integer NOT NULL CHECK(xp>=0), cup_win boolean NOT NULL DEFAULT false,
+ PRIMARY KEY(race_id,user_id),
+ CHECK ((position IS NULL)=(finish_seconds IS NULL))
+);
+CREATE INDEX IF NOT EXISTS gr_results_user_date ON gr_race_results(user_id,started_at DESC);
+CREATE INDEX IF NOT EXISTS gr_results_ranked_season ON gr_race_results(season,user_id) WHERE ranked;`;
+let progressionPromise;
+async function progressionDb(){
+ if(!progressionPromise)progressionPromise=(async()=>{const p=await db();await p.query(progressionSchema);return p;})().catch(e=>{progressionPromise=null;accountDiagnostic('Progression initialization failed',e);throw error('Las estadísticas no están disponibles temporalmente.',503);});
+ return progressionPromise;
+}
+const seasonKey=(ms=Date.now())=>new Date(ms).toISOString().slice(0,7);
+// Idempotent even if a transaction is committed but the connection drops before its response.
+async function recordRace(rows){
+ if(!rows.length)return;
+ const p=await progressionDb();
+ await tx(p,async q=>{for(const r of rows)await q.query(`INSERT INTO gr_race_results
+ (race_id,user_id,started_at,season,track,public_race,ranked,grid_position,position,finish_seconds,season_points,xp,cup_win)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(race_id,user_id) DO NOTHING`,
+ [r.raceId,r.userId,r.startedAt,r.season,r.track,r.publicRace,r.ranked,r.grid,r.position,r.finish,r.points,r.xp,r.cupWin]);});
+}
+const rankCTE=`WITH scores AS (
+ SELECT r.user_id,u.username, sum(r.season_points)::int AS points,
+ count(*)::int AS races, count(r.position)::int AS finishes,
+ count(*) FILTER(WHERE r.position=1)::int AS wins,
+ count(*) FILTER(WHERE r.position<=3)::int AS podiums
+ FROM gr_race_results r JOIN gr_users u ON u.id=r.user_id
+ WHERE r.ranked AND ($1='all' OR r.season=$1)
+ GROUP BY r.user_id,u.username
+), ranked AS (
+ SELECT *, row_number() OVER(ORDER BY points DESC,wins DESC,podiums DESC,finishes DESC,lower(username),user_id)::int AS rank FROM scores
+)`;
+async function progression(req,action,b){
+ const now=seasonKey();
+ if(action==='leaderboard'){
+  const selected=typeof b.season==='string'?b.season:now;
+  if(selected!=='all'&&(!/^\d{4}-(0[1-9]|1[0-2])$/.test(selected)||selected>now||selected<'2026-01'))throw error('Temporada inválida.');
+  const p=await progressionDb();
+  const [ranking,seasons]=await Promise.all([p.query(rankCTE+' SELECT rank,username,points,races,finishes,wins,podiums FROM ranked ORDER BY rank LIMIT 50',[selected]),p.query('SELECT DISTINCT season FROM gr_race_results WHERE ranked ORDER BY season DESC LIMIT 36')]);
+  return {season:selected,currentSeason:now,seasons:[...new Set([now,...seasons.rows.map(x=>x.season)])],rows:ranking.rows};
+ }
+ const u=await current(req);if(!u)throw error('Inicia sesión para ver tu perfil.',401);
+ const p=await progressionDb();
+ const [stats,rank,recent]=await Promise.all([p.query(`SELECT count(*)::int AS races, count(position)::int AS finishes,
+ count(*) FILTER(WHERE position IS NULL)::int AS dnf, count(*) FILTER(WHERE position=1)::int AS wins,
+ count(*) FILTER(WHERE position<=3)::int AS podiums, count(*) FILTER(WHERE grid_position=1)::int AS poles,
+ count(*) FILTER(WHERE cup_win)::int AS cups, coalesce(sum(xp),0)::int AS xp,
+ coalesce(sum(season_points),0)::int AS points
+ FROM gr_race_results WHERE user_id=$1`,[u.id]),p.query(rankCTE+' SELECT rank,points,races,wins FROM ranked WHERE user_id=$2',[now,u.id]),p.query(`SELECT started_at,track,public_race,ranked,grid_position,position,finish_seconds,season_points,xp,cup_win FROM gr_race_results WHERE user_id=$1 ORDER BY started_at DESC,race_id DESC LIMIT 8`,[u.id])]);
+ const st=stats.rows[0],xp=st.xp;
+ return {username:u.username,season:now,stats:st,level:1+Math.floor(xp/500),levelXP:xp%500,nextLevelXP:500,seasonRank:rank.rows[0]||null,recent:recent.rows};
+}
+
 async function auth(req,res,action,b){
  sameOrigin(req);
+ if(action==='profile'||action==='leaderboard'){rate(req,action);return progression(req,action,b);}
  if(action==='status'){if(!configured)return {available:false,user:null};try{await db();const u=await current(req);return {available:true,user:u?.username||null};}catch(e){if(e?.status!==503)accountDiagnostic('Account status failed',e);return {available:false,user:null};}}
  if(action==='logout'){const t=token(req);if(t&&configured){const p=await db();await p.query('DELETE FROM gr_sessions WHERE token_hash=$1',[t]);}cookie(req,res,'',0);return {ok:true};}
  if(!['register','login','recover'].includes(action))throw error('No encontrado',404);
@@ -77,4 +142,4 @@ async function auth(req,res,action,b){
  cookie(req,res,raw,SESSION_SECONDS);return {user:u.username,recovery:next};
 }
 async function identity(req,b){if(b.account!==true)return b;sameOrigin(req);const u=await current(req);if(!u)throw error('Tu sesión expiró. Inicia sesión o juega como invitado.',401);return {...b,name:u.username,registered:true,accountId:u.id};}
-module.exports={auth,identity};
+module.exports={auth,identity,recordRace};
