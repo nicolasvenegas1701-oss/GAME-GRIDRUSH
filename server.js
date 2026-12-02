@@ -2,6 +2,24 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const accounts=require('./accounts');
 const page=fs.readFileSync(path.join(__dirname,'GridRush_v39_Multiplayer.html'));
+// Index the same closed Monaco rings used to draw and collide with the fence.
+const monacoGeometry=JSON.parse(/const monacoFenceRings=(\[[^\n]+?\]);/.exec(page.toString('utf8'))[1]);
+const monacoRows=new Map();
+for(const ring of monacoGeometry)for(let i=1;i<ring.length;i++){
+ const [x,y]=ring[i-1],[X,Y]=ring[i];
+ if(y===Y)continue;
+ for(let row=Math.floor(Math.min(y,Y)/64);row<=Math.floor(Math.max(y,Y)/64);row++){
+  if(!monacoRows.has(row))monacoRows.set(row,[]);
+  monacoRows.get(row).push({x,y,X,Y});
+ }
+}
+function insideMonaco(px,py){
+ let inside=false;
+ for(const {x,y,X,Y} of monacoRows.get(Math.floor(py/64))||[]){
+  if((y>py)!==(Y>py)&&px<x+(py-y)*(X-x)/(Y-y))inside=!inside;
+ }
+ return inside;
+}
 const rooms=new Map(),tokens=new Map(); const MAX=20, TTL=30000, FINISH_GRACE=90000, RESULTS=6500, AFK_MS=15000, AFK_HEARTBEAT=5000, PUBLIC_WAIT=30000;
 const matchmaking={competitive:new Set(),casual:new Set()};
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
@@ -63,16 +81,13 @@ function liveRaceOrder(r,now){
  const entries=[...r.players.map(p=>({slot:p.slot,state:p.state,out:!!p.retired||p.connected===false})),...r.ai.map(b=>({slot:b.slot,state:r.botStates[b.slot],out:false}))];
  const at=now-180;
  const rows=entries.map(({slot,state,out})=>({slot,finish:state?.finish??null,out,laps:state?.laps??0,progress:state?.finish!=null||out?(state?.progress??gridProgress(r,slot)):timingAt(state,at,gridProgress(r,slot))}));
- const prev=new Map((r.liveOrder||[]).map((slot,i)=>[slot,i]));
  rows.sort((a,b)=>a.finish!=null&&b.finish!=null?a.finish-b.finish||a.slot-b.slot:a.finish!=null?-1:b.finish!=null?1:a.out!==b.out?(a.out?1:-1):b.progress-a.progress||a.slot-b.slot);
- // A sub-unit tie is visually indistinguishable; retain stable order only there.
- for(let i=0;i<rows.length;){let j=i+1;while(j<rows.length&&rows[i].finish==null&&rows[j].finish==null&&rows[i].out===rows[j].out&&rows[i].progress-rows[j].progress<=.5)j++;
- if(j>i+1)rows.splice(i,j-i,...rows.slice(i,j).sort((a,b)=>(prev.get(a.slot)??a.slot)-(prev.get(b.slot)??b.slot)||a.slot-b.slot));i=j;}
- r.liveOrder=rows.map(e=>e.slot);return rows.map(({slot,progress,laps})=>({slot,progress,laps}));
+ return rows.map(({slot,progress,laps})=>({slot,progress,laps}));
 }
 function snapshot(r,p){return {version:98,queue:r.queue||null,raceOrder:liveRaceOrder(r,Date.now()),weatherMode:r.weatherMode,public:!!r.public,publicAt:r.publicAt||null,afkMs:AFK_MS,finishOrder:finishOrder(r).map(x=>({slot:x.slot,finish:x.state.finish})),cupLevel:r.cupLevel||"single",cup:cupView(r),fillAI:r.fillAI,code:r.code,id:p.id,key:p.roomKey,host:r.host,track:r.track,phase:r.phase,round:r.round,startAt:r.startAt,wet:r.wet,now:Date.now(),returnAt:r.returnAt||null,firstFinishAt:r.firstFinishAt||null,players:r.players.map(q=>({id:q.id,name:q.name,registered:q.registered,team:q.team,slot:q.slot,connected:q.connected!==false,retired:q.retired||null,idleSince:q.lastInputAt||null,state:q.state})),ai:r.ai,botStates:r.botStates,reason:r.reason||''}}
 const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 function state(v,now,previous,track){if(!v||!finite(v.x,-100,30000)||!finite(v.y,-100,30000)||!finite(v.a,-1e7,1e7)||!finite(v.speed,-100,350)||!finite(v.progress,-200000,200000)||!finite(v.lane,-30000,30000))return null;
+ if(track===1&&!insideMonaco(v.x,v.y))return null;
  if(!Number.isInteger(v.laps)||v.laps<0||v.laps>7||previous&&v.laps<previous.laps)return null;
  const len=timingLengths[track];
  if(!len||v.progress<(v.laps-1)*len-1||v.progress>Math.min(7,v.laps+1)*len+1)return null;
@@ -119,7 +134,7 @@ function startRace(r,now){
  const grid=raceGrid(r),slots=new Map(grid.map(e=>[e.key,e.slot]));r.startAt=now+4500;r.statsRaceId=crypto.randomUUID();r.statsQueued=false;
  r.players.forEach(q=>{q.slot=slots.get(q.id);q.state=null;q.retired=null;q.lastInputAt=r.startAt;});
  if(r.queue)matchmaking[r.queue].delete(r);
- r.ai=grid.filter(e=>e.ai).map(({team,slot})=>({team,slot}));r.botStates={};r.liveOrder=[];r.round++;r.wet=chooseWeather(r);r.phase='race';r.publicAt=null;r.publicArmed=false;r.returnAt=null;r.firstFinishAt=null;
+ r.ai=grid.filter(e=>e.ai).map(({team,slot})=>({team,slot}));r.botStates={};r.round++;r.wet=chooseWeather(r);r.phase='race';r.publicAt=null;r.publicArmed=false;r.returnAt=null;r.firstFinishAt=null;
 }
 function publicLobby(r,now){
  if(r.queue&&r.phase==='lobby')pruneQueue(r,now);
@@ -165,4 +180,4 @@ if(u.pathname==='/api/leave'){if(!r.queue)advance(r,now);if(r.phase==='race'&&r.
  if(u.pathname==='/api/team'){if(cupLocked(r)||r.phase!=='lobby'||!validTeam(b.team))throw fail('Escudería inválida o carrera en curso');if(r.players.some(q=>q!==p&&q.team===b.team))throw fail('Esa escudería ya está ocupada.');p.team=b.team;}else if(u.pathname==='/api/track'){if(r.cupLevel!=='single'||r.phase!=='lobby'||r.host!==p.id||!validTrack(b.track))throw fail('Solo el anfitrión puede elegir el circuito en la sala.');r.track=b.track;}else if(u.pathname==='/api/fillAI'){if(r.public)throw fail('Las carreras públicas son solo para jugadores reales.');if(cupLocked(r)||r.phase!=='lobby'||r.host!==p.id||typeof b.enabled!=='boolean')throw fail('Solo el anfitrión puede cambiar la IA en la sala.');r.fillAI=b.enabled;}else if(u.pathname==='/api/weather'){if(r.public||r.phase!=='lobby'||r.host!==p.id||!['random','dry','wet'].includes(b.mode))throw fail('Solo el anfitrión de una sala privada puede elegir el clima antes de la carrera.');r.weatherMode=b.mode;}else if(u.pathname==='/api/cup'){if(r.phase!=='lobby'||r.host!==p.id||cupLocked(r)||!(b.level==='single'||Object.hasOwn(CUP_DEFS,b.level)))throw fail('Solo el anfitrión puede elegir una copa antes de empezar.');r.cupLevel=b.level;r.cup=null;if(b.level!=='single')r.track=CUP_DEFS[b.level].tracks[0];}else if(u.pathname==='/api/cancelCup'){if(r.phase!=='lobby'||r.host!==p.id||!r.cup)throw fail('Solo el anfitrión puede cancelar la copa en la sala.');r.cup=null;r.cupLevel='single';}else if(u.pathname==='/api/start'){if(r.host!==p.id||r.phase!=='lobby')throw fail('Solo el anfitrión puede iniciar');startRace(r,now);}else if(u.pathname==='/api/tick'){if(r.phase==='race'&&b.round===r.round&&now>=r.startAt&&!r.returnAt){const s=state(b.state,now,p.state,r.track);if(s&&!p.retired&&p.state?.finish==null){p.state=s;}if(r.host===p.id&&b.bots&&typeof b.bots==='object')for(const bot of r.ai){const s=state(b.bots[bot.slot],now,r.botStates[bot.slot],r.track);if(s&&r.botStates[bot.slot]?.finish==null)r.botStates[bot.slot]=s;}advance(r,now);}}else throw fail('No encontrado',404);}}
  p.last=r.last=now;return json(res,snapshot(r,p));}catch(e){json(res,{error:e.status?e.message:'Error del servidor'},e.status||500)}});
 function json(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data))}
-const port=Number(process.env.PORT||8080);server.listen(port,'0.0.0.0',()=>console.log(`GRID RUSH.IO v109 — http://localhost:${port}`));
+const port=Number(process.env.PORT||8080);server.listen(port,'0.0.0.0',()=>console.log(`GRID RUSH.IO v111 — http://localhost:${port}`));

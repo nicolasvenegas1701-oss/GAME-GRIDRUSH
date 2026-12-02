@@ -136,3 +136,11 @@ Premios por resultados online de cuenta desde esta versión. Primero 120 GD, seg
 V107 — Punta de Flecha. Chasis blanco perla, flecha naranja, alas de carbono y halo de escudería. Diseño para garaje y cámaras de carrera. Protocolo 98.
 
 V109 — Matchmaking humano. Casual y Competitivo esperan al menos a dos pilotos y admiten hasta veinte durante la cuenta de 30 segundos. Las plazas libres quedan vacías. La sala pública clásica también usa solo pilotos conectados. IA opcional en privadas.
+
+V110 — Vueltas y posiciones. El cronometraje conserva la distancia recorrida durante una salida de pista y comprueba los sectores atravesados al reincorporarse. La clasificación online ordena por distancia en el mismo instante de carrera; un adelantamiento inferior a media unidad también actualiza la posición. Actualizar HTML y servidor juntos, protocolo 98.
+
+V111 — Mónaco. Comprobación de movimiento contra las barreras durante la conducción, el contacto entre coches y la representación de rivales online. El servidor descarta coordenadas fuera del recinto. Protocolo 98. Actualizar HTML y servidor.
+
+V112 — Margen de cronometraje. Ocho unidades adicionales de tolerancia lateral en la proyección del recorrido y la reincorporación. Conserva sectores ordenados, sentido de paso, límites físicos y validación de Mónaco. Compatible con servidor V111.
+
+V113 — El margen lateral adicional del cronometraje equivale al ancho físico completo del monoplaza en cada circuito.
