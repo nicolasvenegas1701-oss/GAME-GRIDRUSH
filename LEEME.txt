@@ -125,3 +125,7 @@ V104 — DRIVER HUB Y MATCHMAKING
 - Solo Competitivo concede puntos de temporada, con sesión válida al entrar y las mismas comprobaciones de resultados plausibles de V103. Casual y Privada siguen registrando XP y estadísticas para cuentas. La sala pública clásica sigue disponible y registra XP y estadísticas de cuenta. El ranking conserva los resultados históricos guardados.
 - Después de una carrera de matchmaking, usa Volver al Driver Hub para buscar otra partida. Las partidas privadas siguen usando su código y sus controles de anfitrión.
 - Actualizar HTML y server.js juntos. Las rutas nuevas de matchmaking son aditivas y se conserva el protocolo 98. Se usan las mismas tablas de cuentas, sesiones y resultados. Para probar el multijugador, ejecuta node server.js y abre la página que sirve Node. Un HTML abierto desde disco solo permite verificar las funciones locales.
+
+V105 — DRIVER HUB VISUAL
+- Interfaz de cuenta ampliada y adaptable a móviles. Incluye imágenes integradas para Inicio, Competitivo, Casual, Privada, Perfil, Ranking y Temporada.
+- Actualización visual del HTML. Compatible con el servidor V104 y el protocolo 98.
