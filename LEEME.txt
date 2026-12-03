@@ -144,3 +144,9 @@ V111 — Mónaco. Comprobación de movimiento contra las barreras durante la con
 V112 — Margen de cronometraje. Ocho unidades adicionales de tolerancia lateral en la proyección del recorrido y la reincorporación. Conserva sectores ordenados, sentido de paso, límites físicos y validación de Mónaco. Compatible con servidor V111.
 
 V113 — El margen lateral adicional del cronometraje equivale al ancho físico completo del monoplaza en cada circuito.
+
+V114 — Colores de escudería. El chasis Punta de Flecha usa la paleta oficial de cada equipo en garaje y en pista.
+
+V115 — Derrape en curvas cerradas. La pérdida de agarre crece progresivamente por encima del 90 % de la velocidad punta si el piloto gira hacia una curva pronunciada. Levantar, frenar o corregir el volante permite recuperar el coche.
+
+V116 — Velocidad punta al 90 % para pilotos invitados en casual y salas privadas, incluidas sus copas. La velocidad punta ajustada incluye pendientes y rebufo y se comunica desde el servidor. La búsqueda casual está disponible desde la entrada pública.
