@@ -69,19 +69,58 @@ const timingHistory=new WeakMap();
 // Lengths of the identical smoothed centerlines in this release (world units).
 const timingLengths=[12993.40873007842,8674.0774624845,13175.26429571701,15639.86638034982,9623.658758088679,13013.657703355955,9647.599873813719,12149.017011371492,9774.584140674231,12344.375539520524,12644.3364237761,12027.43761762355,14091.998609161334];
 function gridProgress(r,slot){return -24-Math.floor(slot/2)*(r.track===1?42:36)-(slot%2)*9;}
-function timingAt(state,at,fallback){
- if(!state)return fallback;
+// Shared by the server and offline race. Avoid a non-transitive epsilon comparator:
+// first sort exactly, then keep the previous order inside disjoint photo groups.
+function gr148Sorted(rows,previous=[]){
+ const prior=new Map(previous.map((slot,i)=>[slot,i]));
+ rows.sort((a,b)=>a.finish!=null&&b.finish!=null?a.finish-b.finish||a.slot-b.slot:a.finish!=null?-1:b.finish!=null?1:a.out!==b.out?(a.out?1:-1):b.progress-a.progress||a.slot-b.slot);
+ for(let i=0;i<rows.length;){
+  if(rows[i].finish!=null||rows[i].out){i++;continue}
+  let j=i+1;
+  while(j<rows.length&&!rows[j].out&&rows[i].progress-rows[j].progress<=.68)j++;
+  if(j>i+1&&prior.size){
+   const band=rows.slice(i,j).sort((a,b)=>(prior.get(a.slot)??100+a.slot)-(prior.get(b.slot)??100+b.slot));
+   rows.splice(i,j-i,...band);
+  }
+  i=j;
+ }
+ return rows;
+}
+// A single playback time for progress AND completed laps, independent of
+// request arrival order. Never extrapolate a car across a timing line.
+function timingAt(state,at,fallback,startAt,len){
+ const grid={progress:fallback,laps:0,sampleAt:startAt};
+ if(!state)return grid;
  const h=timingHistory.get(state)||[state];
- if(at<=h[0].sampleAt)return h[0].progress;
- for(let i=1;i<h.length;i++){const a=h[i-1],b=h[i];if(at<=b.sampleAt){const f=(at-a.sampleAt)/Math.max(1,b.sampleAt-a.sampleAt);return a.progress+(b.progress-a.progress)*f;}}
- return state.progress;
+ let a=grid;
+ if(at<h[0].sampleAt&&(h[0].sampleAt-startAt>800||h[0].sampleAt<=startAt))return h[0];
+ for(const b of h){
+  if(at===b.sampleAt)return b;
+  if(at<b.sampleAt){
+   const f=Math.max(0,Math.min(1,(at-a.sampleAt)/Math.max(1,b.sampleAt-a.sampleAt)));
+   const progress=a.progress+(b.progress-a.progress)*f;
+   const laps=b.laps>a.laps?Math.max(a.laps,Math.min(b.laps,Math.floor(progress/len))):a.laps;
+   return {progress,laps};
+  }
+  a=b;
+ }
+ return state;
 }
 function liveRaceOrder(r,now){
  if(r.phase!=='race')return [];
  const entries=[...r.players.map(p=>({slot:p.slot,state:p.state,out:!!p.retired||p.connected===false})),...r.ai.map(b=>({slot:b.slot,state:r.botStates[b.slot],out:false}))];
- const at=now-180;
- const rows=entries.map(({slot,state,out})=>({slot,finish:state?.finish??null,out,laps:state?.laps??0,progress:state?.finish!=null||out?(state?.progress??gridProgress(r,slot)):timingAt(state,at,gridProgress(r,slot))}));
- rows.sort((a,b)=>a.finish!=null&&b.finish!=null?a.finish-b.finish||a.slot-b.slot:a.finish!=null?-1:b.finish!=null?1:a.out!==b.out?(a.out?1:-1):b.progress-a.progress||a.slot-b.slot);
+ let at=now-145;
+ for(const e of entries){
+  if(!e.out&&e.state&&e.state.finish==null&&e.state.sampleAt>=now-270)at=Math.min(at,e.state.sampleAt);
+ }
+ at=Math.max(r.rankTime??r.startAt,at);
+ r.rankTime=at;
+ const rows=entries.map(({slot,state,out})=>{
+  const instant=state&&(state.finish!=null||out)?state:timingAt(state,at,gridProgress(r,slot),r.startAt,timingLengths[r.track]);
+  return {slot,finish:state?.finish??null,out,laps:instant.laps,progress:instant.progress};
+ });
+ gr148Sorted(rows,r.rankSlots||[]);
+ r.rankSlots=rows.map(e=>e.slot);
  return rows.map(({slot,progress,laps})=>({slot,progress,laps}));
 }
 function playerSpeedFactor(room,pilot){
@@ -97,6 +136,7 @@ function state(v,now,previous,track,speedFactor=1){if(!v||!finite(v.x,-100,30000
  if(!len||v.progress<(v.laps-1)*len-1||v.progress>Math.min(7,v.laps+1)*len+1)return null;
  if(v.laps===7&&(v.progress<7*len-1||!finite(v.finish,0,86400)))return null;
  let sampleAt=finite(v.sampleAt,now-1000,now+100)?Math.min(now,v.sampleAt):now;
+ if(previous&&sampleAt<previous.sampleAt-50)return null;
  if(previous)sampleAt=Math.max(previous.sampleAt+1,sampleAt);
  const next={x:v.x,y:v.y,a:v.a,speed:v.speed,progress:v.progress,laps:v.laps,lane:v.lane,finish:v.laps===7&&finite(v.finish,0,86400)?v.finish:null,t:now,sampleAt};
  const hist=previous?(timingHistory.get(previous)||[previous]):[];
@@ -138,7 +178,7 @@ function startRace(r,now){
  const grid=raceGrid(r),slots=new Map(grid.map(e=>[e.key,e.slot]));r.startAt=now+4500;r.statsRaceId=crypto.randomUUID();r.statsQueued=false;
  r.players.forEach(q=>{q.slot=slots.get(q.id);q.state=null;q.retired=null;q.lastInputAt=r.startAt;});
  if(r.queue)matchmaking[r.queue].delete(r);
- r.ai=grid.filter(e=>e.ai).map(({team,slot})=>({team,slot}));r.botStates={};r.round++;r.wet=chooseWeather(r);r.phase='race';r.publicAt=null;r.publicArmed=false;r.returnAt=null;r.firstFinishAt=null;
+ r.ai=grid.filter(e=>e.ai).map(({team,slot})=>({team,slot}));r.botStates={};r.round++;r.rankTime=null;r.rankSlots=[];r.wet=chooseWeather(r);r.phase='race';r.publicAt=null;r.publicArmed=false;r.returnAt=null;r.firstFinishAt=null;
 }
 function publicLobby(r,now){
  if(r.queue&&r.phase==='lobby')pruneQueue(r,now);
@@ -172,7 +212,39 @@ const connected=r.players.filter(p=>p.connected);if(!connected.length){r.phase='
 function expire(){let now=Date.now();for(const r of rooms.values()){for(const p of [...r.players])if(now-p.last>TTL&&p.connected!==false){if(r.phase==='race'){p.connected=false;if(p.id===r.host){r.phase='closed';r.reason='El anfitrión se desconectó.'}}else remove(r,p)}advance(r,now);if(now-r.last>120000||!r.players.length)dropRoom(r)}}
 setInterval(expire,1000).unref();
 async function body(req){let a=[],size=0;for await(const x of req){size+=x.length;if(size>32000)throw fail('Solicitud demasiado grande',413);a.push(x)}try{return JSON.parse(Buffer.concat(a).toString()||'{}')}catch{throw fail('JSON inválido')}}
-const server=http.createServer(async(req,res)=>{try{let u=new URL(req.url,'http://localhost');if(req.method==='GET'&&(u.pathname==='/'||u.pathname==='/GridRush_v39_Multiplayer.html')){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, max-age=0, must-revalidate'});return res.end(page)}if(req.method!=='POST'||!u.pathname.startsWith('/api/'))throw fail('No encontrado',404);let b=await body(req);if(!b||typeof b!=='object'||Array.isArray(b))throw fail('JSON inválido');if(u.pathname.startsWith('/api/account/'))return json(res,await accounts.auth(req,res,u.pathname.slice('/api/account/'.length),b));if(b.version!==98)throw fail('Versión antigua del juego. Recarga la página para instalar V98.',409);if(u.pathname==='/api/create'||u.pathname==='/api/join'||u.pathname==='/api/public'||u.pathname==='/api/competitive'||u.pathname==='/api/casual'){delete b.registered;delete b.accountId;b=await accounts.identity(req,b);}let r,p,now=Date.now();switch(u.pathname){case '/api/create':{r=makeRoom(b,now,false);p=add(r,b);r.host=p.id;rooms.set(r.code,r);break;}case '/api/competitive':({r,p}=enterMatchmaking(b,now,'competitive'));break;case '/api/casual':({r,p}=enterMatchmaking(b,now,'casual'));break;case '/api/public':{for(const candidate of rooms.values())if(candidate.public&&!candidate.queue)advance(candidate,now);r=[...rooms.values()].filter(q=>q.public&&!q.queue&&q.phase==='lobby'&&!cupLocked(q)&&q.players.length<MAX).sort((a,b)=>b.players.length-a.players.length)[0];if(!r){r=makeRoom(b,now,true);p=add(r,b);r.host=p.id;rooms.set(r.code,r);}else p=add(r,b);r.publicArmed=true;publicLobby(r,now);break;}case '/api/join':{r=rooms.get(String(b.code||'').trim().toUpperCase());if(!r||r.queue)throw fail('Sala no encontrada',404);advance(r,now);if(r.phase!=='lobby')throw fail('La carrera ya comenzó');if(cupLocked(r))throw fail('Copa en curso. Espera a que termine.');p=add(r,b);if(r.public)r.publicArmed=true;publicLobby(r,now);break;}default:{r=tokens.get(b.id);p=r?.players.find(q=>q.id===b.id);if(!r||!p||p.connected===false||b.key!==p.roomKey)throw fail('La conexión con la sala expiró. Recarga el juego.',404);// Record authenticated input before the AFK sweep, even if the position packet is unusable.
+// Only these public game assets are served. Configuration and server code stay private.
+const {gzipSync}=require('node:zlib');
+function gameFile(data,type){
+ const gzip=gzipSync(data,{level:5});
+ const tag=crypto.createHash('sha256').update(data).digest('hex').slice(0,32);
+ return {data,gzip,type,tag};
+}
+const gameFiles=new Map();
+function registerGame(){
+ const html=gameFile(page,'text/html; charset=utf-8');
+ gameFiles.set('/',html);
+ gameFiles.set('/GridRush_v39_Multiplayer.html',html);
+ for(const filename of ['monoplazas.js','vistas.js','escenarios.js']){
+  const data=fs.readFileSync(path.join(__dirname,filename));
+  gameFiles.set('/'+filename,gameFile(data,'text/javascript; charset=utf-8'));
+ }
+}
+registerGame();
+function sendGameFile(req,res,file){
+ const enc=(req.headers['accept-encoding']||'').split(',').map(s=>s.trim().toLowerCase());
+ const compressed=enc.some(s=>/^gzip(?:\s*;\s*q\s*=\s*(?:1(?:\.0*)?|0?\.\d*[1-9]\d*))?$/.test(s));
+ const body=compressed?file.gzip:file.data;
+ const tag='"'+file.tag+(compressed?'-gz':'')+'"';
+ const headers={'Content-Type':file.type,'Cache-Control':'no-cache','Vary':'Accept-Encoding','ETag':tag,'X-Content-Type-Options':'nosniff'};
+ if(compressed)headers['Content-Encoding']='gzip';
+ if(req.headers['if-none-match']===tag){res.writeHead(304,headers);return res.end()}
+ headers['Content-Length']=body.length;
+ res.writeHead(200,headers);
+ return res.end(req.method==='HEAD'?undefined:body);
+}
+const server=http.createServer(async(req,res)=>{try{let u=new URL(req.url,'http://localhost');const file=gameFiles.get(u.pathname);
+ if(file&&(req.method==='GET'||req.method==='HEAD'))return sendGameFile(req,res,file);
+ if(req.method!=='POST'||!u.pathname.startsWith('/api/'))throw fail('No encontrado',404);let b=await body(req);if(!b||typeof b!=='object'||Array.isArray(b))throw fail('JSON inválido');if(u.pathname.startsWith('/api/account/'))return json(res,await accounts.auth(req,res,u.pathname.slice('/api/account/'.length),b));if(b.version!==98)throw fail('Versión antigua del juego. Recarga la página para instalar V98.',409);if(u.pathname==='/api/create'||u.pathname==='/api/join'||u.pathname==='/api/public'||u.pathname==='/api/competitive'||u.pathname==='/api/casual'){delete b.registered;delete b.accountId;b=await accounts.identity(req,b);}let r,p,now=Date.now();switch(u.pathname){case '/api/create':{r=makeRoom(b,now,false);p=add(r,b);r.host=p.id;rooms.set(r.code,r);break;}case '/api/competitive':({r,p}=enterMatchmaking(b,now,'competitive'));break;case '/api/casual':({r,p}=enterMatchmaking(b,now,'casual'));break;case '/api/public':{for(const candidate of rooms.values())if(candidate.public&&!candidate.queue)advance(candidate,now);r=[...rooms.values()].filter(q=>q.public&&!q.queue&&q.phase==='lobby'&&!cupLocked(q)&&q.players.length<MAX).sort((a,b)=>b.players.length-a.players.length)[0];if(!r){r=makeRoom(b,now,true);p=add(r,b);r.host=p.id;rooms.set(r.code,r);}else p=add(r,b);r.publicArmed=true;publicLobby(r,now);break;}case '/api/join':{r=rooms.get(String(b.code||'').trim().toUpperCase());if(!r||r.queue)throw fail('Sala no encontrada',404);advance(r,now);if(r.phase!=='lobby')throw fail('La carrera ya comenzó');if(cupLocked(r))throw fail('Copa en curso. Espera a que termine.');p=add(r,b);if(r.public)r.publicArmed=true;publicLobby(r,now);break;}default:{r=tokens.get(b.id);p=r?.players.find(q=>q.id===b.id);if(!r||!p||p.connected===false||b.key!==p.roomKey)throw fail('La conexión con la sala expiró. Recarga el juego.',404);// Record authenticated input before the AFK sweep, even if the position packet is unusable.
 if(u.pathname==='/api/tick'&&r.phase==='race'&&b.round===r.round&&now>=r.startAt&&!r.returnAt&&!p.retired&&p.state?.finish==null){
  if(b.active===true||now-p.last>AFK_HEARTBEAT)p.lastInputAt=now;
  p.last=r.last=now;
@@ -184,4 +256,4 @@ if(u.pathname==='/api/leave'){if(!r.queue)advance(r,now);if(r.phase==='race'&&r.
  if(u.pathname==='/api/team'){if(cupLocked(r)||r.phase!=='lobby'||!validTeam(b.team))throw fail('Escudería inválida o carrera en curso');if(r.players.some(q=>q!==p&&q.team===b.team))throw fail('Esa escudería ya está ocupada.');p.team=b.team;}else if(u.pathname==='/api/track'){if(r.cupLevel!=='single'||r.phase!=='lobby'||r.host!==p.id||!validTrack(b.track))throw fail('Solo el anfitrión puede elegir el circuito en la sala.');r.track=b.track;}else if(u.pathname==='/api/fillAI'){if(r.public)throw fail('Las carreras públicas son solo para jugadores reales.');if(cupLocked(r)||r.phase!=='lobby'||r.host!==p.id||typeof b.enabled!=='boolean')throw fail('Solo el anfitrión puede cambiar la IA en la sala.');r.fillAI=b.enabled;}else if(u.pathname==='/api/weather'){if(r.public||r.phase!=='lobby'||r.host!==p.id||!['random','dry','wet'].includes(b.mode))throw fail('Solo el anfitrión de una sala privada puede elegir el clima antes de la carrera.');r.weatherMode=b.mode;}else if(u.pathname==='/api/cup'){if(r.phase!=='lobby'||r.host!==p.id||cupLocked(r)||!(b.level==='single'||Object.hasOwn(CUP_DEFS,b.level)))throw fail('Solo el anfitrión puede elegir una copa antes de empezar.');r.cupLevel=b.level;r.cup=null;if(b.level!=='single')r.track=CUP_DEFS[b.level].tracks[0];}else if(u.pathname==='/api/cancelCup'){if(r.phase!=='lobby'||r.host!==p.id||!r.cup)throw fail('Solo el anfitrión puede cancelar la copa en la sala.');r.cup=null;r.cupLevel='single';}else if(u.pathname==='/api/start'){if(r.host!==p.id||r.phase!=='lobby')throw fail('Solo el anfitrión puede iniciar');startRace(r,now);}else if(u.pathname==='/api/tick'){if(r.phase==='race'&&b.round===r.round&&now>=r.startAt&&!r.returnAt){const s=state(b.state,now,p.state,r.track,playerSpeedFactor(r,p));if(s&&!p.retired&&p.state?.finish==null){p.state=s;}if(r.host===p.id&&b.bots&&typeof b.bots==='object')for(const bot of r.ai){const s=state(b.bots[bot.slot],now,r.botStates[bot.slot],r.track);if(s&&r.botStates[bot.slot]?.finish==null)r.botStates[bot.slot]=s;}advance(r,now);}}else throw fail('No encontrado',404);}}
  p.last=r.last=now;return json(res,snapshot(r,p));}catch(e){json(res,{error:e.status?e.message:'Error del servidor'},e.status||500)}});
 function json(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data))}
-const port=Number(process.env.PORT||8080);server.listen(port,'0.0.0.0',()=>console.log(`GRID RUSH.IO v111 — http://localhost:${port}`));
+const port=Number(process.env.PORT||8080);server.listen(port,'0.0.0.0',()=>console.log(`GRID RUSH.IO v154 — http://localhost:${port}`));

@@ -1,11 +1,11 @@
 {
   "name": "gridrush-io",
-  "version": "116.0.0",
+  "version": "154.0.0",
   "private": true,
-  "description": "GRID RUSH.IO \u2014 Manual Driving Only",
+  "description": "GRID RUSH.IO — Apex Fix",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check accounts.js"
+    "check": "node --check server.js && node --check accounts.js && node --check monoplazas.js && node --check vistas.js && node --check escenarios.js"
   },
   "engines": {
     "node": ">=20"
