@@ -1,23 +1,66 @@
-# GRID RUSH.IO v154 — Apex Fix
+# GRID RUSH.IO v156 — Taller
+
+## Tienda, colección y mejoras
+
+Usa la versión del ZIP para guardar compras. Puedes ver el catálogo como invitado. Para comprar, pulsa **Tienda → Iniciar sesión** o entra desde el casco del menú y elige **Mi cuenta**. Guarda el código de recuperación en privado si creas una cuenta.
+
+- **Piloto** permite combinar traje y título. Se ven en el perfil y en la sala. Los títulos comprados también aparecen en el podio.
+- **Casco** permite cambiar la pintura y la visera por separado. El retrato ilustra la combinación. En pista se aplica al modelo 3D del casco.
+- **Monoplaza** ofrece pinturas y llantas para las 20 escuderías. Arrastra el auto para girarlo. La vista 2D y las miniaturas usan una aproximación de los colores.
+- **Mejoras** ofrece tres niveles por componente. Selecciona una pieza y un nivel para comparar el efecto y consultar el precio. Para comprar el nivel siguiente necesitas tener el anterior. Los porcentajes indican el efecto total del nivel elegido.
+- **Mi colección** muestra lo que ya tienes. Cambia de diseño, vuelve a la pieza de serie o equipa un nivel inferior gratis. Las compras quedan vinculadas a la cuenta, incluso al cambiar de escudería.
+- Puedes combinar varias vistas previas antes de comprar. Confirma cada artículo por separado. Una compra equipa solo esa pieza. Cerrar la tienda descarta las vistas previas. El botón del saldo muestra los ingresos, los gastos y el historial.
+
+| Mejora | Nivel 1, 75 GD | Nivel 2, 165 GD | Nivel 3, 290 GD |
+| --- | ---: | ---: | ---: |
+| Respuesta al acelerar | +4 % | +8 % | +12 % |
+| Recuperación del agarre en lluvia | +3 % | +6 % | +9 % |
+| Empuje del motor | +1,5 % | +3 % | +4,5 % |
+| Fuerza de los frenos | +2 % | +4 % | +6 % |
+
+Las mejoras se activan en solitario y en salas privadas, incluidas las copas privadas. Todas las salas públicas y búsquedas automáticas usan las prestaciones de serie. El límite de velocidad del auto se conserva. Los diseños se ven en todos los modos. Al entrar a una sala el servidor fija el equipo para esa sesión. Si quieres cambiarlo, hazlo antes de entrar.
+
+**Grid Dollars (GD)** es la moneda del juego. El saldo incluye 150 GD de bienvenida por cuenta, también para cuentas existentes, más los premios históricos y futuros, menos el precio pagado por cada compra. Cambiar de sesión conserva el saldo. Una carrera online terminada y validada otorga entre 25 GD por el puesto 20 y 120 GD por el primero. Cada puesto ganado añade 5 GD. Los retiros y las carreras en solitario no dan GD. No hay pagos con dinero real.
+
+### Probar con cuentas locales
+
+Con Node.js 24, abre una terminal en la carpeta descomprimida y ejecuta el siguiente comando. La prueba local usa módulos incluidos en Node.
+
+```sh
+npm run local
+```
+
+Abre [Grid Rush local](http://127.0.0.1:8080/) y registra un piloto de prueba. El servidor se enlaza a 127.0.0.1 y guarda sus cuentas en `~/.gridrush/local-156.db`. Esta base es independiente de las cuentas online. Solo se usa con el argumento de desarrollo local, fuera de Render y de producción. Para cerrar el servidor pulsa Ctrl+C en la terminal.
+
+`npm test` ejecuta las pruebas de la tienda en memoria con Node.js 24. `npm run check` comprueba la sintaxis de los archivos del servidor y los recursos. El HTML autónomo permite correr en solitario y probar combinaciones en la tienda. Para guardar compras hay que abrir el juego desde el servidor.
+
+### Actualización del servidor existente
+
+Conserva el valor actual de `DATABASE_URL` en tu alojamiento. Para usar las cuentas compartidas instala las dependencias con `npm install` e inicia con `npm start`. Al acceder a la tienda, las estadísticas o las salas con cuenta, el servidor crea las tablas adicionales `gr_items156` y `gr_equipped156` si faltan. El usuario de PostgreSQL debe poder crear tablas en el esquema del juego. Se conservan las cuentas y resultados anteriores. Sin una base de datos configurada solo se permiten invitados.
+
+Para cambiar precios o colores edita `taller.js` y vuelve a desplegar cliente y servidor juntos. Conserva los identificadores de artículos vendidos. Los precios nuevos se aplican a compras futuras. Los pagos de GD se registran en el servidor y se validan antes de equipar la pieza. Se conserva el sistema de carrera de la v155, con simulación en los clientes y comprobaciones básicas de tiempos en el servidor.
 
 ## Subir a GitHub
 
-Esta copia de la v154 conserva las texturas, el sonido y los modelos originales. El archivo más grande ocupa 10,35 MiB.
+Esta copia de la v156 conserva las texturas, el sonido y los modelos originales. El archivo más grande ocupa 10,35 MiB.
 
 1. Descomprime el ZIP. Abre la carpeta que contiene `package.json`.
-2. En la raíz del repositorio, elige **Add file → Upload files**. Arrastra los ocho archivos juntos al recuadro de carga. Todos deben quedar en el mismo nivel.
+2. En la raíz del repositorio, elige **Add file → Upload files**. Arrastra los once archivos juntos al recuadro de carga. Todos deben quedar en el mismo nivel.
 3. Comprueba que aparecen los nombres de la tabla. Crea una rama para probar los cambios antes de incorporarlos a `main`, especialmente si el alojamiento se actualiza automáticamente.
 4. Actualiza el servidor y la página en el mismo despliegue. Si el servicio ya ejecuta `npm start`, conserva ese comando y sus variables de entorno.
-5. Al abrir la web, comprueba que se ve la v154, que aparece el monoplaza y que puedes iniciar una carrera. Si ya tenías una partida abierta, recarga la página.
+5. Al abrir la web, comprueba que se ve la v156, que aparece el monoplaza y que puedes iniciar una carrera. Si ya tenías una partida abierta, recarga la página.
 
 | Archivo | Contenido |
 | --- | --- |
-| `GridRush_v39_Multiplayer.html` | Entrada del juego y simulación de la v154. Mantén el nombre para que el servidor la encuentre. |
+| `GridRush_v39_Multiplayer.html` | Entrada del juego y simulación de la v156. Mantén el nombre para que el servidor la encuentre. |
 | `monoplazas.js` | Geometrías y pinturas de las escuderías |
 | `vistas.js` | Vistas de los autos para los modos gráficos de respaldo |
 | `escenarios.js` | Modelos del entorno, materiales, iluminación y logos |
 | `server.js` | Servidor con las rutas de los recursos, salas y clasificación |
-| `accounts.js` | Cuentas opcionales |
+| `accounts.js` | Cuentas, progreso y validación de compras |
+| `taller.js` | Catálogo, categorías y niveles |
+| `local-sqlite.js` | Modo local para pruebas con cuentas |
+| `verificar.cjs` | Prueba de compras y persistencia en memoria |
 | `package.json` | Dependencias y comandos de inicio |
 | `LEEME.md` | Esta guía |
 
@@ -25,10 +68,20 @@ Sube los archivos descomprimidos. Conserva la configuración privada del servici
 
 ## Jugar en solitario
 
-Mantén los tres archivos de recursos junto a `GridRush_v39_Multiplayer.html` y abre el HTML desde la carpeta descomprimida. También puedes ejecutar el servidor local. Para jugar con otras personas se necesita el servidor.
+Mantén los cuatro archivos de recursos junto a `GridRush_v39_Multiplayer.html` y abre el HTML desde la carpeta descomprimida. También puedes ejecutar el servidor local. Para jugar con otras personas se necesita el servidor.
+
+## Interfaz de la v155
+
+- Pulsa la tarjeta de escudería o de circuito para abrir el catálogo. Usa las flechas del teclado para recorrerlo, Intro para elegir y Esc para volver. El mando de la barra superior muestra los controles.
+- En Privada y Pública puedes editar tu piloto desde el casco. En una sala, la escudería ocupada sigue bloqueada y solo el anfitrión puede cambiar el circuito cuando el formato lo permite.
+- En pista, el indicador de vuelta muestra el avance de esa vuelta. La lista y el engranaje abren la clasificación y los ajustes.
+- La pausa online mantiene la carrera activa. En resultados, despliega la clasificación para consultar los tiempos registrados y los pilotos en pista.
+
+### Inicio rápido
+
 
 1. Pulsa el casco para editar tu nombre.
-2. Cambia de escudería con las flechas o con la tarjeta de la izquierda. Arrastra el auto para girarlo.
+2. Cambia de escudería con las flechas o pulsa la tarjeta de escudería para abrir el catálogo. Arrastra el auto para girarlo.
 3. Elige el circuito en la tarjeta que muestra su trazado.
 4. Pulsa **¡Correr!** y espera la señal de salida.
 

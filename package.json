@@ -1,11 +1,13 @@
 {
   "name": "gridrush-io",
-  "version": "154.0.0",
+  "version": "156.0.0",
   "private": true,
-  "description": "GRID RUSH.IO — Apex Fix",
+  "description": "GRID RUSH.IO — Taller y tienda",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check accounts.js && node --check monoplazas.js && node --check vistas.js && node --check escenarios.js"
+    "check": "node --check server.js && node --check accounts.js && node --check monoplazas.js && node --check vistas.js && node --check escenarios.js && node --check taller.js && node --check local-sqlite.js",
+    "local": "node server.js --local156",
+    "test": "node verificar.cjs"
   },
   "engines": {
     "node": ">=20"
