@@ -4,7 +4,7 @@ const GR156=(()=>{
  const tabs={pilot:'Piloto',helmet:'Casco',car:'Monoplaza',tune:'Mejoras'};
  const groups={
   suit:['pilot','Trajes'],badge:['pilot','Títulos'],shell:['helmet','Diseños'],glass:['helmet','Viseras'],
-  paint:['car','Pinturas'],rim:['car','Llantas']
+  paint:['car','Ediciones'],rim:['car','Llantas']
  };
  const gear={
   suit:[
@@ -78,6 +78,124 @@ const GR156=(()=>{
    return parts[id]={id,slot,index,name,stat,type,desc,accent,effect,price:[0,75,165,290][index],previous:index>1?slot+'_'+(index-1):null};
   });
  }
+ // The first ten keys preserve v157 player choices. Extra colours support
+ // both curated palettes and custom sRGB values, stored as 24-bit integers.
+ const swatches=['#faf6ff','#ffbf26','#ed1838','#1feafa','#86ef61','#ff6099','#8434dd','#19233b','#ff7110','#121324','#116870','#ffc416','#2c6aff','#a7b3d0','#7622b0','#1a1c30'];
+ const palette={
+  skin:['#ed9968','#ffd1a2','#d67b4a','#ae5c3c','#723725','#4c2822','#feb587','#c28568','#945344','#ffbf95','#ffdbc1','#f4aa82','#de9569','#ab6a51','#884831','#3f2221'],
+  hair:['#502421','#171222','#c23817','#f4a32d','#8036b5','#13768e','#dad7e3','#e23650','#733a24','#341a21','#942327','#ffd485'],
+  eyes:['#6e3415','#2e79ba','#178c6f','#7442bb','#516072','#db8720','#261726','#71cbed'],
+  stripe:swatches
+ };
+ const linked={thread:'Traje de tienda',panel:'Traje de tienda',gloves:'A juego',boots:'A juego',buckle:'A juego',shellColor:'Casco de tienda',bandColor:'Casco de tienda',lens:'Visera de tienda',streak:'Sin mechas',browColor:'Como el pelo',beardColor:'Como el pelo',sole:'Grafito',ink:'Blanco'};
+ for(const k of Object.keys(linked))palette[k]=[null,...swatches];
+ const choices={
+  cut:['Ondas','Coleta alta','Rizos','Cresta','Melena','Rapado','Puntas','Trenzas','Sin pelo','Moño alto','Degradado','Bob corto'],
+  face:['Sonrisa','Desafío','Guiño','Alegría','Seriedad','Media sonrisa'],
+  accessory:['Ninguno','Audífonos','Antiparras','Estrellas','Banda','Gafas de sol','Comunicador'],
+  style:['Rayo','Doble V','A cuadros','Órbita','Diagonal','Regio','Liso'],
+  pose:['En guardia','Saludo','Victoria','Casco en mano','Brazos cruzados','En la cintura','Firme','Pose T'],
+  model:['Hombre','Mujer'],
+  mouth:['Naturales','Finos','Marcados','Anchos'],
+  lashes:['Sutiles','Curvas','Largas'],
+  cheeks:['Suaves','Altos','Redondos'],
+  eyeSize:['Pequeños','Medios','Grandes'],
+  spacing:['Cerca','Normal','Separados'],
+  jaw:['Definida','Cuadrada','Ovalada','Redonda'],
+  lids:['Clásicos','Almendrados','Redondos','Rasgados'],
+  brow:['Rectas','Gruesas','Arqueadas','Finas'],
+  nose:['Recta','Corta','Ancha','Fina','Curva','Chata'],
+  beard:['Sin barba','Perilla','Barba corta','Bigote','Patillas'],
+  detail:['Natural','Pecas','Rubor','Cicatriz','Marcas','Lunar'],
+  ears:['Sin aretes','Aros','Tachas','Aro izquierdo'],
+  logo:['Ala','Bandera','Relámpago','Halcón','Corona','Estrella','Sin logo'],
+  bib:['Espalda','Pecho y espalda','Sin número'],
+  finish:['Satén','Mate','Metalizado'],
+  cuff:['Racing','Carbono','Bicolor'],
+  shoe:['Alta','Sport','Blindada'],
+  helmetDesign:['De tienda','Flecha','Cuadros','Rayo','Pluma','Imperial','Liso'],
+  lidFinish:['Brillante','Mate','Perlado'],
+  lensFinish:['Espejo','Ahumado','Iridiscente'],
+  spoiler:['Corto','Extendido','Sin alerón'],
+  worn:['Descubierto','Con casco']
+ };
+ const legacy={skin:0,cut:0,hair:0,eyes:1,face:0,accessory:0,style:0,stripe:1,number:27,pose:0};
+ const v158={...legacy,jaw:0,lids:0,brow:0,nose:0,body:0,beard:0,detail:0,ears:0,logo:0,bib:1,finish:0,cuff:0,shoe:0,helmetDesign:0,lidFinish:0,lensFinish:0,spoiler:0,worn:0,...Object.fromEntries(Object.keys(linked).map(k=>[k,0]))};
+
+ // Two rigs. Only the untouched starter traits follow a change of rig.
+ const shapes=[
+  {name:'Hombre',cut:0,jaw:0,lids:0,brow:0,nose:0,cheeks:1,lashes:0,mouth:0},
+  {name:'Mujer',cut:1,jaw:2,lids:2,brow:2,nose:1,cheeks:0,lashes:1,mouth:2}
+ ];
+ const traits=['cut','jaw','lids','brow','nose','cheeks','lashes','mouth'];
+ const {body:former,...kept}=v158;
+ const standard={...kept,model:0,cheeks:1,eyeSize:1,spacing:1,lashes:0,mouth:0,manual:0};
+ function switchModel(data,index){
+  const next={...data,model:index};
+  if(!data.manual&&headIndex161(data)===data.model)return {...withHead161(next,index),manual:0};
+  traits.forEach((k,j)=>{if(!(next.manual&(1<<j)))next[k]=shapes[index][k]});
+  return next
+ }
+ function lockTrait(p,k){const i=traits.indexOf(k);if(i>=0)p.manual|=1<<i}
+ // Independent of the suit and the existing profile schema.
+ const heads161=[
+  {name:'Rush',values:{...shapes[0],hair:256+0x733326,skin:6,eyes:0,detail:0,face:0}},
+  {name:'Solaris',values:{...shapes[1],hair:256+0xea5419,skin:9,eyes:0,detail:1,face:0}}
+ ].map(({name,values:{name:body,...traits}})=>({name,values:{...traits,eyeSize:1,spacing:1,ears:0,beard:0,streak:0,accessory:0,browColor:0,beardColor:0}}));
+ function headIndex161(p){
+  return heads161.findIndex(({values})=>Object.keys(values).every(k=>values[k]===p[k]))
+ }
+ function withHead161(p,i){
+  return {...p,...heads161[i].values,manual:255}
+ }
+ const starter161={...withHead161(standard,0),manual:0};
+ const bases=shapes.map(({name},i)=>({name,values:switchModel(standard,i)}));
+ const limits={...Object.fromEntries(Object.keys(standard).map(k=>[k,(palette[k]||choices[k])?.length||100])),manual:256,body:4};
+ function checkProfile(data,defaults){
+  return !!data&&typeof data==='object'&&!Array.isArray(data)&&Object.keys(data).length===Object.keys(defaults).length&&Object.keys(defaults).every(k=>{
+   const n=data[k];
+   return Object.hasOwn(data,k)&&Number.isInteger(n)&&n>=0&&(n<limits[k]||(palette[k]&&n>=256&&n<16777216+256))
+  })
+ }
+ const validPilot=data=>checkProfile(data,standard);
+ function pilot(data){
+  if(validPilot(data))return {...standard,...data};
+  const old=checkProfile(data,v158),first=checkProfile(data,legacy);
+  if(old||first){
+   const {body,...rest}=data;
+   const out={...switchModel(standard,old&&body===3?1:0),...rest};
+   for(const k of Object.keys(rest))lockTrait(out,k);
+   return out
+  }
+  return {...starter161}
+ }
+ const tone=(p,k,link)=>p[k]>=256?'#'+(p[k]-256).toString(16).padStart(6,'0'):palette[k][p[k]]||link;
+
+ const pairs={suit:['thread','panel'],shell:['shellColor','bandColor','helmetDesign'],glass:['lens']};
+ const customGear=(p,slot)=>!!pairs[slot]?.some(k=>p[k]);
+ function matchGear(p,slot){
+  if(!customGear(p,slot))return p;
+  const data={...p};for(const k of pairs[slot])data[k]=0;
+  return data
+ }
+ const editions=[
+  ['Escudería','Motor de serie','Diseño original de tu equipo.','#f4f8ff','#27334c'],
+  ['Fénix','V8 volcánico','Alas de fuego que se abren al acelerar.','#fff16a','#9e1434'],
+  ['Boreal','Turbina polar','Cristales de hielo y estela de nieve.','#d6ffff','#0a357c'],
+  ['Púlsar','Impulsor de plasma','Turbinas orbitales y pulsos de neón.','#4fffff','#361781'],
+  ['Cobra','Bóxer de competición','Escamas vivas y chispas de veneno.','#ddff27','#11264b'],
+  ['Anubis','V12 del desierto','Corona solar y destellos de oro.','#fff091','#111932']
+ ];
+ for(const [i,p] of gear.paint.entries()){
+  const [name,motor,theme,glow,shade]=editions[i];
+  Object.assign(p,{name,motor,theme,glow,shade});
+ }
+ Object.assign(gear.paint[1],{main:'#fc3923',accent:'#ff9217'});
+ Object.assign(gear.paint[2],{main:'#1564d4',accent:'#15e7f4'});
+ Object.assign(gear.paint[3],{main:'#681ed5',accent:'#fe3487'});
+ Object.assign(gear.paint[4],{main:'#12bd77',accent:'#b9ff19'});
+ Object.assign(gear.paint[5],{main:'#262245',accent:'#ffaf13'});
+
  function find(id){return typeof id==='string'&&Object.hasOwn(parts,id)?parts[id]:null}
  function look(ids){
   const out={};
@@ -88,6 +206,6 @@ const GR156=(()=>{
  function equipped(ids,allow){
   return Object.values(look(ids)).filter(p=>p.index&&(allow||!p.stat)).map(p=>p.id);
  }
- return {gear,tabs,groups,slots,tune,parts,find,look,equipped};
+ return {gear,tabs,groups,slots,tune,parts,find,look,equipped,standard,starter161,heads161,withHead161,headIndex161,validPilot,pilot,choices,palette,linked,tone,bases,switchModel,lockTrait,matchGear,customGear};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=GR156;

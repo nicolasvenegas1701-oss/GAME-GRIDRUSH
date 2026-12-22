@@ -1,4 +1,53 @@
-# GRID RUSH.IO v156 — Taller
+# GRID RUSH.IO v169 — Rendimiento
+
+## Crea a tu piloto
+
+Abre **Mi cuenta → Crear piloto** o **Tienda → Piloto → Crear piloto**. Elige uno de los dos modelos 3D y personalízalo gratis. Ambos admiten las mismas opciones. Al cambiar de modelo se conservan los rasgos que hayas seleccionado, los colores y el equipo. Los rasgos iniciales que no hayas tocado se adaptan al nuevo modelo.
+
+**Ver base** permite girar el cuerpo sin cabeza en pose T. **Ver piloto** recupera la vista personalizada. Esta vista es temporal y solo cambia el modelo al elegir Hombre o Mujer. Para guardar el personaje con los brazos extendidos, selecciona **Pose T** entre las poses y guarda los cambios.
+
+Las dos bases y las dos cabezas se modelaron en el motor del juego a partir de las referencias visuales aprobadas. La cabeza, el casco y los diseños son independientes.
+
+En **Rostro → Piel**, elige **Rush** o **Solaris** para aplicar la cara, los colores, el pelo y los detalles del personaje. Conservas tu cuerpo, tu pose, tu dorsal, tu traje y la configuración del casco. Si el casco está puesto, el editor lo oculta mientras trabajas en el rostro. Para mostrar la cara en el perfil y el podio, elige **Casco → Forma → Descubierto**. Pulsa **Guardar local** o **Guardar piloto** al terminar. **Restablecer** recupera la última versión guardada.
+
+Al empezar con un perfil nuevo, el cuerpo masculino propone Rush y el femenino propone Solaris. Cuando eliges expresamente un rostro, queda fijado aunque cambies de cuerpo. Los perfiles anteriores conservan los valores guardados.
+
+| Sección | Qué puedes cambiar |
+| --- | --- |
+| Base | Hombre o mujer y ocho poses, incluida la pose T. La pose con el casco en la mano descubre el rostro. |
+| Rostro | 16 tonos de piel o color libre, pecas y otras marcas, mandíbula, pómulos, nariz, labios, forma, tamaño, separación y color de ojos, cejas, pestañas, expresión y pendientes. |
+| Pelo | 12 opciones, incluidos moño alto, degradado, bob corto y sin pelo. Color, mechas, barba, color de barba y accesorios. |
+| Traje | Colores principal, lateral y de franja, patrón, tejido, emblema, tinta, dorsal de 00 a 99 y posición del dorsal. |
+| Equipo | Modelos y colores de guantes y botas, hebilla y suelas. |
+| Casco | Uso en perfil y podio, diseño, acabado, alerón, pintura de carcasa y bandas, color y acabado de la visera. |
+
+- Arrastra el modelo o usa las flechas del teclado con la vista enfocada. El botón de giro avanza 45° por pulsación. **Acercar** muestra el rostro o la pieza que estás editando.
+- El círculo multicolor abre el selector de color del dispositivo. La flecha circular recupera el tono vinculado al equipo, el color del pelo o el valor predeterminado indicado en cada campo.
+- El editor acerca el rostro y muestra el casco automáticamente en sus respectivas secciones. En **Casco → Forma → Perfil y podio** eliges cómo se muestra el piloto al guardar. **Poner casco** y **Quitar casco** también cambian ese ajuste.
+- **Al azar** propone cambios de rostro y pelo. Mantiene el modelo, el equipo, la pose y el número.
+- Si vienes de la v158, la complexión curvilínea se abre con el modelo mujer y las otras tres con el modelo hombre. Se mantienen los rasgos elegidos, el equipo y los colores. Puedes cambiar la base y guardar el resultado en cualquier momento.
+- **Restablecer** recupera lo último que guardaste. Cerrar con la X o Escape descarta la edición. **Guardar piloto** conserva una apariencia por cuenta. Los perfiles de la v157 conservan sus diez selecciones y reciben valores iniciales para las piezas nuevas.
+- Un invitado puede usar **Guardar local** si el navegador admite almacenamiento local. La apariencia es independiente de la cuenta. Al cambiar de dispositivo, navegador o ubicación del HTML autónomo, el navegador podría no recuperar esos datos.
+- Al equipar un traje, se recuperan sus dos colores principales. Equipar un casco aplica su diseño y sus colores. Equipar una visera cambia su color. Las demás decisiones del editor se mantienen. Puedes volver a editar las piezas sin perder compras.
+- La figura completa se ve en el editor, en la tienda y en el podio. La sala usa un retrato. En pista el piloto lleva casco y el monoplaza utiliza una versión simplificada de la pintura y la visera. El dorsal personal va en el traje y el auto conserva el número oficial de su escudería. Los ajustes estéticos no cambian la física.
+
+
+
+## Monoplazas especiales
+
+En **Tienda → Monoplaza → Ediciones**, arrastra la vista para girar el auto. **Oír motor** reproduce una aceleración breve respetando el silencio y el nivel de Motores. **Probar en pista** inicia una carrera individual sin coste ni premios en el circuito seleccionado. La prueba dura esa carrera. Al reiniciar o volver al menú se recupera la configuración de la cuenta. Solo se prueba el monoplaza seleccionado, con el resto del equipo que ya usabas.
+
+| Edición | Motor | Efecto | Precio | Pintura anterior |
+| --- | --- | --- | ---: | --- |
+| Fénix | V8 volcánico | Alas desplegables y brasas | 95 GD | Mandarina |
+| Boreal | Turbina polar | Cristales y copos de nieve | 130 GD | Glaciar |
+| Púlsar | Impulsor de plasma | Rotores gemelos y anillos de neón | 165 GD | Pulso |
+| Cobra | Bóxer de competición | Capucha expansible y estela verde | 190 GD | Lima ácida |
+| Anubis | V12 del desierto | Disco solar y destellos dorados | 300 GD | Carbono y oro |
+
+Las ediciones añaden carrocerías animadas al chasis de tu escudería. Conservan la física, las colisiones y el rendimiento. El sonido se obtiene procesando las grabaciones de motor del juego con capas, filtros y curvas de reproducción distintas. Son perfiles artísticos. **Escudería** sigue disponible gratis. Los compradores de las cinco pinturas de la v156 ya poseen la edición equivalente. Sus identificadores, precios pagados y selecciones se conservan.
+
+La vista 3D con WebGL ofrece los modelos animados y efectos completos. Para cuidar el rendimiento, la geometría adicional aparece en los autos cercanos y las partículas se reducen según la calidad. La preferencia del sistema de reducir movimiento limita animaciones. La vista 2D y los dispositivos sin WebGL muestran versiones simplificadas de los autos. El editor del piloto también funciona sin WebGL con una vista giratoria por software.
 
 ## Tienda, colección y mejoras
 
@@ -6,7 +55,7 @@ Usa la versión del ZIP para guardar compras. Puedes ver el catálogo como invit
 
 - **Piloto** permite combinar traje y título. Se ven en el perfil y en la sala. Los títulos comprados también aparecen en el podio.
 - **Casco** permite cambiar la pintura y la visera por separado. El retrato ilustra la combinación. En pista se aplica al modelo 3D del casco.
-- **Monoplaza** ofrece pinturas y llantas para las 20 escuderías. Arrastra el auto para girarlo. La vista 2D y las miniaturas usan una aproximación de los colores.
+- **Monoplaza** ofrece ediciones y llantas para las 20 escuderías. Arrastra el auto para girarlo. La vista 2D y las miniaturas usan una aproximación de los colores.
 - **Mejoras** ofrece tres niveles por componente. Selecciona una pieza y un nivel para comparar el efecto y consultar el precio. Para comprar el nivel siguiente necesitas tener el anterior. Los porcentajes indican el efecto total del nivel elegido.
 - **Mi colección** muestra lo que ya tienes. Cambia de diseño, vuelve a la pieza de serie o equipa un nivel inferior gratis. Las compras quedan vinculadas a la cuenta, incluso al cambiar de escudería.
 - Puedes combinar varias vistas previas antes de comprar. Confirma cada artículo por separado. Una compra equipa solo esa pieza. Cerrar la tienda descarta las vistas previas. El botón del saldo muestra los ingresos, los gastos y el historial.
@@ -36,19 +85,19 @@ Abre [Grid Rush local](http://127.0.0.1:8080/) y registra un piloto de prueba. E
 
 ### Actualización del servidor existente
 
-Conserva el valor actual de `DATABASE_URL` en tu alojamiento. Para usar las cuentas compartidas instala las dependencias con `npm install` e inicia con `npm start`. Al acceder a la tienda, las estadísticas o las salas con cuenta, el servidor crea las tablas adicionales `gr_items156` y `gr_equipped156` si faltan. El usuario de PostgreSQL debe poder crear tablas en el esquema del juego. Se conservan las cuentas y resultados anteriores. Sin una base de datos configurada solo se permiten invitados.
+Conserva el valor actual de `DATABASE_URL` en tu alojamiento. Para usar las cuentas compartidas instala las dependencias con `npm install` e inicia con `npm start`. Al acceder a la tienda, las estadísticas o las salas con cuenta, el servidor crea las tablas adicionales `gr_items156`, `gr_equipped156` y `gr_pilots157` si faltan. El usuario de PostgreSQL debe poder crear tablas en el esquema del juego. Se conservan las cuentas y resultados anteriores. Sin una base de datos configurada solo se permiten invitados.
 
 Para cambiar precios o colores edita `taller.js` y vuelve a desplegar cliente y servidor juntos. Conserva los identificadores de artículos vendidos. Los precios nuevos se aplican a compras futuras. Los pagos de GD se registran en el servidor y se validan antes de equipar la pieza. Se conserva el sistema de carrera de la v155, con simulación en los clientes y comprobaciones básicas de tiempos en el servidor.
 
 ## Subir a GitHub
 
-Esta copia de la v156 conserva las texturas, el sonido y los modelos originales. El archivo más grande ocupa 10,35 MiB.
+En cada largada se sortea día, atardecer o noche con la misma probabilidad, independientemente de la lluvia. En línea, el servidor elige la hora para toda la sala. El control de iluminación solo cambia tu pantalla hasta la siguiente carrera. El archivo más grande ocupa 10,35 MiB.
 
 1. Descomprime el ZIP. Abre la carpeta que contiene `package.json`.
 2. En la raíz del repositorio, elige **Add file → Upload files**. Arrastra los once archivos juntos al recuadro de carga. Todos deben quedar en el mismo nivel.
 3. Comprueba que aparecen los nombres de la tabla. Crea una rama para probar los cambios antes de incorporarlos a `main`, especialmente si el alojamiento se actualiza automáticamente.
 4. Actualiza el servidor y la página en el mismo despliegue. Si el servicio ya ejecuta `npm start`, conserva ese comando y sus variables de entorno.
-5. Al abrir la web, comprueba que se ve la v156, que aparece el monoplaza y que puedes iniciar una carrera. Si ya tenías una partida abierta, recarga la página.
+5. Al abrir la web, comprueba que se ve la v169, que aparece el monoplaza y que puedes iniciar una carrera. Si ya tenías una partida abierta, recarga la página.
 
 | Archivo | Contenido |
 | --- | --- |
@@ -58,9 +107,9 @@ Esta copia de la v156 conserva las texturas, el sonido y los modelos originales.
 | `escenarios.js` | Modelos del entorno, materiales, iluminación y logos |
 | `server.js` | Servidor con las rutas de los recursos, salas y clasificación |
 | `accounts.js` | Cuentas, progreso y validación de compras |
-| `taller.js` | Catálogo, categorías y niveles |
+| `taller.js` | Catálogo, opciones gratuitas de piloto y niveles |
 | `local-sqlite.js` | Modo local para pruebas con cuentas |
-| `verificar.cjs` | Prueba de compras y persistencia en memoria |
+| `verificar.cjs` | Prueba del piloto, compras y persistencia en memoria |
 | `package.json` | Dependencias y comandos de inicio |
 | `LEEME.md` | Esta guía |
 

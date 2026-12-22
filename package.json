@@ -1,8 +1,8 @@
 {
   "name": "gridrush-io",
-  "version": "156.0.0",
+  "version": "169.0.0",
   "private": true,
-  "description": "GRID RUSH.IO — Taller y tienda",
+  "description": "GRID RUSH.IO — Creación de piloto y ediciones especiales",
   "scripts": {
     "start": "node server.js",
     "check": "node --check server.js && node --check accounts.js && node --check monoplazas.js && node --check vistas.js && node --check escenarios.js && node --check taller.js && node --check local-sqlite.js",

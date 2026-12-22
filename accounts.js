@@ -35,7 +35,7 @@ async function db(){
 function rate(req,kind,key=''){
  const now=Date.now();const ip=String(process.env.RENDER?req.headers['x-forwarded-for']?.split(',').pop()?.trim()||req.socket.remoteAddress:req.socket.remoteAddress).slice(0,100);
  for(const [id,v] of attempts)if(v.until<=now)attempts.delete(id);
- const rules=[[`${kind}:ip:${ip}`,kind==='register'?6:(['profile','leaderboard','garage','equip','purchase'].includes(kind)?180:20)]];
+ const rules=[[`${kind}:ip:${ip}`,kind==='register'?6:(['profile','leaderboard','garage','equip','purchase','pilot'].includes(kind)?180:20)]];
  if(key&&kind!=='register')rules.push([`${kind}:user:${key}`,10]);
  if(attempts.size>10000)throw error('Demasiadas solicitudes. Inténtalo más tarde.',429);
  for(const [id,max] of rules){const v=attempts.get(id);if(v&&v.n>=max)throw error('Demasiados intentos. Espera unos minutos.',429);}
@@ -74,7 +74,12 @@ CREATE INDEX IF NOT EXISTS gr_results_ranked_season ON gr_race_results(season,us
 // Existing race rewards stay untouched. Spending is calculated from the paid amounts.
 const Workshop=require('./taller');
 const WELCOME=150;
-const storeSchema=`CREATE TABLE IF NOT EXISTS gr_items156 (
+const storeSchema=`CREATE TABLE IF NOT EXISTS gr_pilots157 (
+ user_id uuid PRIMARY KEY REFERENCES gr_users(id) ON DELETE CASCADE,
+ appearance text NOT NULL,
+ changed_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS gr_items156 (
  user_id uuid NOT NULL REFERENCES gr_users(id) ON DELETE CASCADE,
  item varchar(48) NOT NULL,
  price integer NOT NULL CHECK(price>0),
@@ -92,11 +97,16 @@ async function kit(q,user){
  const {rows}=await q.query('SELECT item,slot FROM gr_equipped156 WHERE user_id=$1 ORDER BY slot',[user]);
  return rows.filter(r=>Workshop.find(r.item)?.slot===r.slot).map(r=>r.item);
 }
+async function pilot157(q,user){
+ const {rows}=await q.query('SELECT appearance FROM gr_pilots157 WHERE user_id=$1',[user]);
+ if(!rows.length)return null;
+ try{return Workshop.pilot(JSON.parse(rows[0].appearance))}catch{return null}
+}
 async function inventory(q,u){
  const income=await q.query('SELECT coalesce(sum(grid_dollars),0) AS earned FROM gr_race_results WHERE user_id=$1',[u.id]);
  const {rows}=await q.query('SELECT item,price,bought_at FROM gr_items156 WHERE user_id=$1 ORDER BY bought_at DESC,item',[u.id]);
  const earned=Number(income.rows[0].earned),spent=rows.reduce((s,r)=>s+r.price,0);
- return {username:u.username,welcome:WELCOME,earned,spent,balance:WELCOME+earned-spent,owned:rows.map(r=>r.item),history:rows,equipped:await kit(q,u.id)};
+ return {username:u.username,pilot:await pilot157(q,u.id),welcome:WELCOME,earned,spent,balance:WELCOME+earned-spent,owned:rows.map(r=>r.item),history:rows,equipped:await kit(q,u.id)};
 }
 async function garage(p,u,action,b){
  return tx(p,async q=>{
@@ -106,6 +116,11 @@ async function garage(p,u,action,b){
   const wallet=await inventory(q,u);
   if(action==='garage')return wallet;
   if(b.username!==u.username)throw error('La sesión cambió. Vuelve a entrar con tu cuenta.',409);
+  if(action==='pilot'){
+   if(!Workshop.validPilot(b.pilot))throw error('Opciones de piloto inválidas.');
+   await q.query('INSERT INTO gr_pilots157 (user_id,appearance) VALUES ($1,$2) ON CONFLICT(user_id) DO UPDATE SET appearance=excluded.appearance,changed_at=CURRENT_TIMESTAMP',[u.id,JSON.stringify(b.pilot)]);
+   return {...wallet,pilot:b.pilot};
+  }
   const item=Workshop.find(b.item);
   if(!item)throw error('Artículo desconocido.');
   if(action==='purchase'){
@@ -118,6 +133,10 @@ async function garage(p,u,action,b){
   }else if(item.price&&!wallet.owned.includes(item.id))throw error('El artículo todavía no está en tu colección.',403);
   if(item.index)await q.query('INSERT INTO gr_equipped156 (user_id,slot,item) VALUES ($1,$2,$3) ON CONFLICT(user_id,slot) DO UPDATE SET item=excluded.item',[u.id,item.slot,item.id]);
   else await q.query('DELETE FROM gr_equipped156 WHERE user_id=$1 AND slot=$2',[u.id,item.slot]);
+  if(wallet.pilot&&Workshop.customGear(wallet.pilot,item.slot)){
+   const next=Workshop.matchGear(wallet.pilot,item.slot);
+   await q.query('INSERT INTO gr_pilots157 (user_id,appearance) VALUES ($1,$2) ON CONFLICT(user_id) DO UPDATE SET appearance=excluded.appearance,changed_at=CURRENT_TIMESTAMP',[u.id,JSON.stringify(next)]);
+  }
   return inventory(q,u);
  });
 }
@@ -175,7 +194,7 @@ async function progression(req,action,b){
 
 async function auth(req,res,action,b){
  sameOrigin(req);
- if(['garage','purchase','equip'].includes(action)){
+ if(['garage','purchase','equip','pilot'].includes(action)){
   const u=await current(req);if(!u)throw error('Vuelve a iniciar sesión para abrir tu colección.',401);
   rate(req,action);
   return garage(await progressionDb(),u,action,b);
@@ -205,6 +224,8 @@ async function auth(req,res,action,b){
  cookie(req,res,raw,SESSION_SECONDS);return {user:u.username,recovery:next};
 }
 async function identity(req,b){
- delete b.kit;delete b.registered;delete b.accountId;
- if(b.account!==true)return b;sameOrigin(req);const u=await current(req);if(!u)throw error('Tu sesión expiró. Inicia sesión o juega como invitado.',401);return {...b,name:u.username,registered:true,accountId:u.id,kit:await kit(await progressionDb(),u.id)};}
+ delete b.pilot;delete b.kit;delete b.registered;delete b.accountId;
+ if(b.account!==true)return b;sameOrigin(req);const u=await current(req);if(!u)throw error('Tu sesión expiró. Inicia sesión o juega como invitado.',401);const db157=await progressionDb();
+ const [gear,appearance]=await Promise.all([kit(db157,u.id),pilot157(db157,u.id)]);
+ return {...b,name:u.username,registered:true,accountId:u.id,kit:gear,pilot:appearance};}
 module.exports={auth,identity,recordRace,raceGridDollars};
