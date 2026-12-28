@@ -1,9 +1,9 @@
 'use strict';
 // Mismo catálogo para PostgreSQL, SQLite y navegador. No cambiar los identificadores ya vendidos.
 const GR156=(()=>{
- const tabs={pilot:'Piloto',helmet:'Casco',car:'Monoplaza',tune:'Mejoras'};
+ const tabs={pilot:'Piloto',helmet:'Casco',car:'Monoplaza',tune:'Mejoras',setup:'Garaje'};
  const groups={
-  suit:['pilot','Trajes'],badge:['pilot','Títulos'],shell:['helmet','Diseños'],glass:['helmet','Viseras'],
+  setup:['setup','Garaje'],suit:['pilot','Trajes'],badge:['pilot','Títulos'],shell:['helmet','Diseños'],glass:['helmet','Viseras'],
   paint:['car','Ediciones'],rim:['car','Llantas']
  };
  const gear={
@@ -77,6 +77,29 @@ const GR156=(()=>{
    const id=slot+'_'+index;
    return parts[id]={id,slot,index,name,stat,type,desc,accent,effect,price:[0,75,165,290][index],previous:index>1?slot+'_'+(index-1):null};
   });
+ }
+ const garage=['setup','gearbox','discs'];
+ const kits={
+ setup:['Alerones',[
+ ['wing','Alerón de carga',4,-4,0],['flow','Flujo libre',-4,4,0],['delta','Delta urbano',2,-1,-1],['blade','Perfil bajo',-2,1,1]]],
+ gearbox:['Cajas',[
+ ['box','Caja corta',0,4,-4],['long','Caja larga',0,-4,4],['sprint','Sprint',-1,3,-2],['coast','Retención',1,-3,2]]],
+ discs:['Frenos',[
+ ['disc','Discos sport',-4,0,4],['trail','Entrada ágil',4,0,-4],['carbon','Carbono',-1,-1,2],['light','Ultraligeros',1,1,-2]]]
+ };
+ for(const slot of garage){
+  slots.push(slot);
+  const [category,items]=kits[slot];groups[slot]=['setup',category];
+  gear[slot]=[['stock','De serie',0,0,0],...items].map(([key,name,turn,pull,stop],index)=>{
+   const id=index?'setup_'+key:slot+'_stock',values=[[turn,'Giro'],[pull,'Aceleración'],[stop,'Frenada']];
+   const label=sign=>values.filter(([v])=>v*sign>0).map(([v,n])=>n+(v>0?' +':' −')+Math.abs(v)+' %').join(' · ');
+   const plus=label(1),minus=label(-1),accent=['#b5cef4','#35f1df','#ffd456','#ff839a','#bfa3ff'][index];
+   return parts[id]={id,index,slot,name,type:'Monoplaza',stat:'Ajuste',price:index?120:0,turn,pull,stop,accent,plus,minus,desc:index?plus+' · '+minus:'Ajuste original de esta categoría.'}
+  })
+ }
+ function balance(kit){
+  const sum=k=>garage.reduce((v,s)=>v+kit[s][k],0);
+  return {turn:sum('turn'),pull:sum('pull'),stop:sum('stop')};
  }
  // The first ten keys preserve v157 player choices. Extra colours support
  // both curated palettes and custom sRGB values, stored as 24-bit integers.
@@ -206,6 +229,6 @@ const GR156=(()=>{
  function equipped(ids,allow){
   return Object.values(look(ids)).filter(p=>p.index&&(allow||!p.stat)).map(p=>p.id);
  }
- return {gear,tabs,groups,slots,tune,parts,find,look,equipped,standard,starter161,heads161,withHead161,headIndex161,validPilot,pilot,choices,palette,linked,tone,bases,switchModel,lockTrait,matchGear,customGear};
+ return {garage,balance,gear,tabs,groups,slots,tune,parts,find,look,equipped,standard,starter161,heads161,withHead161,headIndex161,validPilot,pilot,choices,palette,linked,tone,bases,switchModel,lockTrait,matchGear,customGear};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=GR156;
