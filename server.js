@@ -52,7 +52,7 @@ function scoreCup(r){const c=r.cup;if(!c||c.complete||c.completed>c.index)return
 
 const validTeam=t=>Number.isInteger(t)&&t>=0&&t<MAX;
 const validTrack=t=>Number.isInteger(t)&&t>=0&&t<13;
-function add(r,b){if(r.players.length>=MAX)throw fail('Sala llena');if(b.accountId&&r.players.some(q=>q.accountId===b.accountId))throw fail('Tu cuenta ya está en esta sala.');const p={pilot:b.registered?b.pilot:null,kit:b.registered?Workshop.equipped(b.kit,!r.public&&!r.queue):[],registered:!!b.registered,accountId:b.accountId||null,name:String(b.name||'Player').trim().slice(0,14)||'Player',team:null,id:crypto.randomUUID(),roomKey:crypto.randomBytes(32).toString('hex'),last:Date.now(),state:null,connected:true};r.players.push(p);tokens.set(p.id,r);return p}
+function add(r,b){if(r.players.length>=MAX)throw fail('Sala llena');if(b.accountId&&r.players.some(q=>q.accountId===b.accountId))throw fail('Tu cuenta ya está en esta sala.');const p={rating:b.registered?b.rating:0,pilot:b.registered?b.pilot:null,kit:b.registered?Workshop.equipped(b.kit,!r.public&&!r.queue):[],registered:!!b.registered,accountId:b.accountId||null,name:String(b.name||'Player').trim().slice(0,14)||'Player',team:null,id:crypto.randomUUID(),roomKey:crypto.randomBytes(32).toString('hex'),last:Date.now(),state:null,connected:true};r.players.push(p);tokens.set(p.id,r);return p}
 function remove(r,p){if(r.phase==='race'){p.connected=false;return;}r.players=r.players.filter(q=>q!==p);tokens.delete(p.id);if(!r.players.length)dropRoom(r);else if(r.host===p.id)r.host=r.players[0].id;}
 function dropRoom(r){
  rooms.delete(r.code);
@@ -126,7 +126,7 @@ function liveRaceOrder(r,now){
 function playerSpeedFactor(room,pilot){
  return !pilot.registered&&(room.queue==='casual'||!room.public) ? .9 : 1;
 }
-function snapshot(r,p){return {version:98,reward156:p.reward156||0,speedFactor:playerSpeedFactor(r,p),queue:r.queue||null,raceOrder:liveRaceOrder(r,Date.now()),weatherMode:r.weatherMode,public:!!r.public,publicAt:r.publicAt||null,afkMs:AFK_MS,finishOrder:finishOrder(r).map(x=>({slot:x.slot,finish:x.state.finish})),cupLevel:r.cupLevel||"single",cup:cupView(r),fillAI:r.fillAI,code:r.code,id:p.id,key:p.roomKey,host:r.host,track:r.track,phase:r.phase,round:r.round,startAt:r.startAt,wet:r.wet,light168:r.light168,now:Date.now(),returnAt:r.returnAt||null,firstFinishAt:r.firstFinishAt||null,players:r.players.map(q=>({id:q.id,name:q.name,registered:q.registered,kit:q.kit,pilot:r.phase==='lobby'?q.pilot:undefined,team:q.team,slot:q.slot,connected:q.connected!==false,retired:q.retired||null,idleSince:q.lastInputAt||null,state:q.state})),ai:r.ai,botStates:r.botStates,reason:r.reason||''}}
+function snapshot(r,p){return {version:98,reward156:p.reward156||0,league:p.league||null,speedFactor:playerSpeedFactor(r,p),queue:r.queue||null,raceOrder:liveRaceOrder(r,Date.now()),weatherMode:r.weatherMode,public:!!r.public,publicAt:r.publicAt||null,afkMs:AFK_MS,finishOrder:finishOrder(r).map(x=>({slot:x.slot,finish:x.state.finish})),cupLevel:r.cupLevel||"single",cup:cupView(r),fillAI:r.fillAI,code:r.code,id:p.id,key:p.roomKey,host:r.host,track:r.track,phase:r.phase,round:r.round,startAt:r.startAt,wet:r.wet,light168:r.light168,now:Date.now(),returnAt:r.returnAt||null,firstFinishAt:r.firstFinishAt||null,players:r.players.map(q=>({id:q.id,name:q.name,registered:q.registered,kit:q.kit,pilot:r.phase==='lobby'?q.pilot:undefined,team:q.team,slot:q.slot,connected:q.connected!==false,retired:q.retired||null,idleSince:q.lastInputAt||null,state:q.state})),ai:r.ai,botStates:r.botStates,reason:r.reason||''}}
 const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 function state(v,now,previous,track,speedFactor=1){if(!v||!finite(v.x,-100,30000)||!finite(v.y,-100,30000)||!finite(v.a,-1e7,1e7)||!finite(v.speed,-100,350)||!finite(v.progress,-200000,200000)||!finite(v.lane,-30000,30000))return null;
  if(speedFactor<1&&v.speed>312*1.10*speedFactor+.001)return null;
@@ -155,22 +155,27 @@ function progressionRows(r){
   const observed=(v.t-r.startAt)/1000,min=7*timingLengths[r.track]/350;
   return Number.isFinite(observed)&&finish>=min&&observed>=min-1&&finish<=observed+5&&finish>=observed-25;
  };
- const signed=r.players.filter(p=>p.registered&&p.accountId),ranked=r.queue==='competitive'&&r.cupLevel==='single'&&signed.filter(plausible).length>=2&&signed.every(p=>p.state?.finish==null||plausible(p));
+ const signed=r.players.filter(p=>p.registered&&p.accountId);
+ if(r.queue==='competitive'){
+  const valid=entries.filter(e=>signed.some(p=>p.id===e.key&&plausible(p)));
+  rankByKey.clear();valid.forEach((e,i)=>rankByKey.set(e.key,i+1))
+ }
+ const ranked=r.queue==='competitive'&&r.cupLevel==='single'&&signed.filter(plausible).length>=2&&signed.every(p=>p.state?.finish==null||plausible(p));
  const winner=r.cup?.complete&&r.cup.entries.some(e=>e.finished>0)?cupOrder(r.cup)[0]?.key:null;
  return signed.map(p=>{const position=plausible(p)?rankByKey.get(p.id)??null:null,grid=p.slot+1,finished=position!==null;
-  return {raceId:r.statsRaceId,userId:p.accountId,startedAt:new Date(r.startAt).toISOString(),season:new Date(r.startAt).toISOString().slice(0,7),track:r.track,publicRace:!!r.public,ranked:!!ranked,grid,position,finish:finished?p.state.finish:null,points:ranked&&finished?(POINTS[position-1]||0):0,xp:finished?100+(position===1?50:position<=3?25:0)+(grid===1?10:0):0,cupWin:finished&&winner===p.id};
+  return {raceId:r.statsRaceId,league:r.queue==='competitive'&&signed.length>=2&&signed.length===r.players.length,userId:p.accountId,startedAt:new Date(r.startAt).toISOString(),season:new Date(r.startAt).toISOString().slice(0,7),track:r.track,publicRace:!!r.public,ranked:!!ranked,grid,position,finish:finished?p.state.finish:null,points:ranked&&finished?(POINTS[position-1]||0):0,xp:finished?100+(position===1?50:position<=3?25:0)+(grid===1?10:0):0,cupWin:finished&&winner===p.id};
  });
 }
 function saveProgression(r){
  if(r.statsQueued)return;r.statsQueued=true;
  const rows=progressionRows(r);if(!rows.length)return;
  // Capture immutable results before the room resets; no DB wait in the race loop.
- function attempt(n){accounts.recordRace(rows).then(()=>{
+ function attempt(n){accounts.recordRace(rows).then(changes=>{
   // Send the result only to its owner, after the transaction has committed.
   if(r.statsRaceId!==rows[0].raceId)return;
   for(const p of r.players){
    const row=rows.find(x=>x.userId===p.accountId);
-   if(row)p.reward156=accounts.raceGridDollars(row.position);
+   if(row)p.reward156=accounts.raceGridDollars(row.position);if(changes?.[p.accountId]){p.league=changes[p.accountId];p.rating=p.league.score}
   }
  }).catch(e=>{if(n<3){const t=setTimeout(()=>attempt(n+1),1000*2**(n-1));t.unref();}else console.warn('[GRIDRUSH PROGRESSION] Race result not persisted after retries');});}
  attempt(1);
@@ -183,7 +188,7 @@ function startRace(r,now){
  for(const q of r.players)if(!validTeam(q.team)){if(!free.length)throw fail('No quedan escuderías disponibles.');q.team=free.splice(crypto.randomInt(free.length),1)[0];}
  if(r.cupLevel!=='single'){if(!cupLocked(r))beginCup(r);r.track=CUP_DEFS[r.cup.level].tracks[r.cup.index];}
  const grid=raceGrid(r),slots=new Map(grid.map(e=>[e.key,e.slot]));r.startAt=now+4500;r.statsRaceId=crypto.randomUUID();r.statsQueued=false;
- r.players.forEach(q=>{q.reward156=0;q.slot=slots.get(q.id);q.state=null;q.retired=null;q.lastInputAt=r.startAt;});
+ r.players.forEach(q=>{q.reward156=0;q.league=null;q.slot=slots.get(q.id);q.state=null;q.retired=null;q.lastInputAt=r.startAt;});
  if(r.queue)matchmaking[r.queue].delete(r);
  r.ai=grid.filter(e=>e.ai).map(({team,slot})=>({team,slot}));r.botStates={};r.round++;r.rankTime=null;r.rankSlots=[];r.wet=chooseWeather(r);r.light168=crypto.randomInt(3);r.phase='race';r.publicAt=null;r.publicArmed=false;r.returnAt=null;r.firstFinishAt=null;
 }
@@ -193,17 +198,35 @@ function publicLobby(r,now){
  if(!r.publicAt)r.publicAt=now+PUBLIC_WAIT;
  if(now>=r.publicAt)startRace(r,now);
 }
+function matchDistance(room,score){
+ return Math.max(0,...room.players.map(p=>Math.abs(p.rating-score)))
+}
+function rangeLiga(r,now){return 450+Math.floor((now-r.openLiga)/15000)*450}
+function mergeLiga(now){
+ const list=[...matchmaking.competitive].filter(r=>r.phase==='lobby'&&r.players.length===1).sort((a,b)=>a.openLiga-b.openLiga);
+ for(const r of list){
+  if(!matchmaking.competitive.has(r)||r.players.length!==1)continue;
+  const score=r.players[0].rating;
+  const other=list.filter(q=>r!==q&&matchmaking.competitive.has(q)&&q.players.length===1&&matchDistance(q,score)<=rangeLiga(r,now)).sort((a,b)=>matchDistance(a,score)-matchDistance(b,score))[0];
+  if(!other)continue;
+  const p=other.players.pop();dropRoom(other);
+  if(p.team===r.players[0].team)p.team=null;
+  tokens.set(p.id,r);r.players.push(p);r.last=now;publicLobby(r,now)
+ }
+}
 function enterMatchmaking(b,now,mode){
  if(mode==='competitive'&&!b.accountId)throw fail('Inicia sesión para jugar en competitivo.',401);
  const queue=matchmaking[mode];
  for(const room of queue)advance(room,now);
- if(b.accountId&&[...rooms.values()].some(r=>r.queue&&r.phase!=='closed'&&r.players.some(p=>p.connected&&now-p.last<=TTL&&p.accountId===b.accountId))){
+ if(b.accountId&&[...rooms.values()].some(r=>r.queue&&r.phase!=='closed'&&r.players.some(p=>(p.connected&&now-p.last<=TTL||r.phase==='race'&&!r.returnAt)&&p.accountId===b.accountId))){
   throw fail('Tu cuenta ya está en una partida de matchmaking. Sal de esa sala antes de volver a buscar.',409);
  }
- let r=[...queue].filter(q=>q.players.length<MAX).sort((a,b)=>b.players.length-a.players.length)[0];
+ const score=b.rating;
+ let r=[...queue].filter(q=>q.players.length<MAX&&(mode!=='competitive'||matchDistance(q,score)<=rangeLiga(q,now)))
+ .sort((a,b)=>(mode==='competitive'?matchDistance(a,score)-matchDistance(b,score):0)||b.players.length-a.players.length)[0];
  if(!r){
   r=makeRoom(b,now,true);
-  r.queue=mode;
+  r.queue=mode;r.openLiga=now;
   rooms.set(r.code,r);
   queue.add(r);
  }
@@ -215,8 +238,8 @@ function enterMatchmaking(b,now,mode){
 function makeRoom(b,now,isPublic){if(rooms.size>=500)throw fail('Servidor lleno',503);const r={code:code(),public:isPublic,publicAt:null,publicArmed:isPublic,track:isPublic?crypto.randomInt(13):validTrack(b.track)?b.track:0,phase:'lobby',round:0,cupLevel:'single',cup:null,fillAI:!isPublic,weatherMode:'random',lastWet:false,players:[],ai:[],botStates:{},last:now};return r;}
 function advance(r,now){if(r.phase==='lobby'){publicLobby(r,now);return;}if(r.phase!=='race')return;
  if(!r.returnAt&&now>=r.startAt)for(const p of r.players)if(p.connected&&p.state?.finish==null&&!p.retired&&now-p.last<=AFK_HEARTBEAT&&now-p.lastInputAt>=AFK_MS){p.retired='afk';}
-const connected=r.players.filter(p=>p.connected);if(!connected.length){r.phase='closed';r.reason='Sala sin jugadores.';return}if(connected.some(p=>p.state?.finish!=null)&&!r.firstFinishAt)r.firstFinishAt=now;if(!r.returnAt&&((connected.every(p=>p.state?.finish!=null||p.retired)&&(!cupLocked(r)||connected.every(p=>p.retired)||r.ai.every(b=>r.botStates[b.slot]?.finish!=null)))||(r.firstFinishAt&&now-r.firstFinishAt>=FINISH_GRACE)||(cupLocked(r)&&now-r.startAt>=CUP_LIMIT))){if(cupLocked(r))scoreCup(r);saveProgression(r);r.returnAt=now+RESULTS;}if(r.returnAt&&now>=r.returnAt){for(const p of r.players.filter(p=>!p.connected))tokens.delete(p.id);r.players=connected;for(const p of r.players){p.state=null;p.retired=null;p.lastInputAt=null;delete p.slot}r.phase='lobby';if(cupLocked(r)){r.cup.index=r.cup.completed;r.track=CUP_DEFS[r.cup.level].tracks[r.cup.index];}r.ai=[];r.botStates={};r.startAt=null;r.wet=false;r.returnAt=null;r.firstFinishAt=null;publicLobby(r,now);}}
-function expire(){let now=Date.now();for(const r of rooms.values()){for(const p of [...r.players])if(now-p.last>TTL&&p.connected!==false){if(r.phase==='race'){p.connected=false;if(p.id===r.host){r.phase='closed';r.reason='El anfitrión se desconectó.'}}else remove(r,p)}advance(r,now);if(now-r.last>120000||!r.players.length)dropRoom(r)}}
+const connected=r.players.filter(p=>p.connected);if(!connected.length){if(r.queue==='competitive')saveProgression(r);r.phase='closed';r.reason='Sala sin jugadores.';return}if(connected.some(p=>p.state?.finish!=null)&&!r.firstFinishAt)r.firstFinishAt=now;if(!r.returnAt&&((connected.every(p=>p.state?.finish!=null||p.retired)&&(!cupLocked(r)||connected.every(p=>p.retired)||r.ai.every(b=>r.botStates[b.slot]?.finish!=null)))||(r.firstFinishAt&&now-r.firstFinishAt>=FINISH_GRACE)||((cupLocked(r)||r.queue==='competitive')&&now-r.startAt>=CUP_LIMIT))){if(cupLocked(r))scoreCup(r);saveProgression(r);r.returnAt=now+RESULTS;}if(r.returnAt&&now>=r.returnAt){for(const p of r.players.filter(p=>!p.connected))tokens.delete(p.id);r.players=connected;for(const p of r.players){p.state=null;p.retired=null;p.lastInputAt=null;delete p.slot}r.phase='lobby';if(cupLocked(r)){r.cup.index=r.cup.completed;r.track=CUP_DEFS[r.cup.level].tracks[r.cup.index];}r.ai=[];r.botStates={};r.startAt=null;r.wet=false;r.returnAt=null;r.firstFinishAt=null;publicLobby(r,now);}}
+function expire(){let now=Date.now();for(const r of rooms.values()){for(const p of [...r.players])if(now-p.last>TTL&&p.connected!==false){if(r.phase==='race'){p.connected=false;if(p.id===r.host){if(r.queue==='competitive')r.host=r.players.find(x=>x.connected)?.id;else{r.phase='closed';r.reason='El anfitrión se desconectó.'}}}else remove(r,p)}advance(r,now);if(now-r.last>120000||!r.players.length)dropRoom(r)}mergeLiga(now)}
 setInterval(expire,1000).unref();
 async function body(req){let a=[],size=0;for await(const x of req){size+=x.length;if(size>32000)throw fail('Solicitud demasiado grande',413);a.push(x)}try{return JSON.parse(Buffer.concat(a).toString()||'{}')}catch{throw fail('JSON inválido')}}
 // Only these public game assets are served. Configuration and server code stay private.
@@ -256,11 +279,11 @@ if(u.pathname==='/api/tick'&&r.phase==='race'&&b.round===r.round&&now>=r.startAt
  if(b.active===true||now-p.last>AFK_HEARTBEAT)p.lastInputAt=now;
  p.last=r.last=now;
 }
-if(u.pathname==='/api/leave'){if(!r.queue)advance(r,now);if(r.phase==='race'&&r.host===p.id){r.phase='closed';r.reason='El anfitrión salió de la carrera.';}remove(r,p);if(r.queue&&r.phase==='lobby'&&r.players.length<2)r.publicAt=null;
+if(u.pathname==='/api/leave'){if(!r.queue)advance(r,now);if(r.phase==='race'&&r.host===p.id){if(r.queue==='competitive')r.host=r.players.find(x=>x!==p&&x.connected)?.id;else{r.phase='closed';r.reason='El anfitrión salió de la carrera.';}}remove(r,p);if(r.queue==='competitive')advance(r,now);if(r.queue&&r.phase==='lobby'&&r.players.length<2)r.publicAt=null;
  return json(res,{ok:true});}
  advance(r,now);
  if(r.queue&&['/api/track','/api/fillAI','/api/cup','/api/cancelCup','/api/start'].includes(u.pathname))throw fail('La configuración y el inicio de esta carrera son automáticos.');
  if(u.pathname==='/api/team'){if(cupLocked(r)||r.phase!=='lobby'||!validTeam(b.team))throw fail('Escudería inválida o carrera en curso');if(r.players.some(q=>q!==p&&q.team===b.team))throw fail('Esa escudería ya está ocupada.');p.team=b.team;}else if(u.pathname==='/api/track'){if(r.cupLevel!=='single'||r.phase!=='lobby'||r.host!==p.id||!validTrack(b.track))throw fail('Solo el anfitrión puede elegir el circuito en la sala.');r.track=b.track;}else if(u.pathname==='/api/fillAI'){if(r.public)throw fail('Las carreras públicas son solo para jugadores reales.');if(cupLocked(r)||r.phase!=='lobby'||r.host!==p.id||typeof b.enabled!=='boolean')throw fail('Solo el anfitrión puede cambiar la IA en la sala.');r.fillAI=b.enabled;}else if(u.pathname==='/api/weather'){if(r.public||r.phase!=='lobby'||r.host!==p.id||!['random','dry','wet'].includes(b.mode))throw fail('Solo el anfitrión de una sala privada puede elegir el clima antes de la carrera.');r.weatherMode=b.mode;}else if(u.pathname==='/api/cup'){if(r.phase!=='lobby'||r.host!==p.id||cupLocked(r)||!(b.level==='single'||Object.hasOwn(CUP_DEFS,b.level)))throw fail('Solo el anfitrión puede elegir una copa antes de empezar.');r.cupLevel=b.level;r.cup=null;if(b.level!=='single')r.track=CUP_DEFS[b.level].tracks[0];}else if(u.pathname==='/api/cancelCup'){if(r.phase!=='lobby'||r.host!==p.id||!r.cup)throw fail('Solo el anfitrión puede cancelar la copa en la sala.');r.cup=null;r.cupLevel='single';}else if(u.pathname==='/api/start'){if(r.host!==p.id||r.phase!=='lobby')throw fail('Solo el anfitrión puede iniciar');startRace(r,now);}else if(u.pathname==='/api/tick'){if(r.phase==='race'&&b.round===r.round&&now>=r.startAt&&!r.returnAt){const s=state(b.state,now,p.state,r.track,playerSpeedFactor(r,p));if(s&&!p.retired&&p.state?.finish==null){p.state=s;}if(r.host===p.id&&b.bots&&typeof b.bots==='object')for(const bot of r.ai){const s=state(b.bots[bot.slot],now,r.botStates[bot.slot],r.track);if(s&&r.botStates[bot.slot]?.finish==null)r.botStates[bot.slot]=s;}advance(r,now);}}else throw fail('No encontrado',404);}}
  p.last=r.last=now;return json(res,snapshot(r,p));}catch(e){json(res,{error:e.status?e.message:'Error del servidor'},e.status||500)}});
 function json(res,data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data))}
-const port=Number(process.env.PORT||8080);server.listen(port,process.argv.includes('--local156')?'127.0.0.1':'0.0.0.0',()=>console.log(`GRID RUSH.IO v169 — http://127.0.0.1:${port}`));
+const port=Number(process.env.PORT||8080);server.listen(port,process.argv.includes('--local156')?'127.0.0.1':'0.0.0.0',()=>console.log(`GRID RUSH.IO v198 — http://127.0.0.1:${port}`));

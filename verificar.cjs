@@ -14,11 +14,33 @@ function client(username){
 }
 async function main(){
  const a=client('PilotoUno'),b=client('PilotoDos');
- assert.equal(Object.keys(W.parts).length,52);
+ assert.equal(Object.keys(W.parts).length,80);
  await assert.rejects(()=>a.buy('suit_ember'),{status:401});
  const spoof=await A.identity({}, {kit:['boost_3'],accountId:'abc',registered:true});
  assert.ok(!spoof.kit&&!spoof.accountId&&!spoof.registered);
+ for(const action of ['garage','equip','purchase'])await assert.rejects(()=>a.op(action,{item:'setup_wing',quote:120}),{status:401});
  await a.register();await b.register();
+ {
+ const c=client('TrialPro'),trial=data=>c.op('trial',{track:0,...data});
+ await assert.rejects(()=>trial({op:'board'}),{status:401});await c.register();
+ const now=Date.now,track=(await trial({op:'board'})).weekly;
+ const [,line]=JSON.parse(require('fs').readFileSync('./accounts.js','utf8').match(/const routes198=(.*);/)[1])[track];
+ const trace=Array.from({length:601},(_,j)=>[j*180,line[j%600*4],line[j%600*4+1]]);
+ try{
+ const {token}=await trial({op:'start',track}),data={token,track,trace,op:'save'};
+ await assert.rejects(()=>trial(data));Date.now=()=>now()+110000;
+ data.token=(await trial({op:'start',track})).token;
+ Date.now=()=>now()+220000;
+ const res=await trial(data);assert.equal(res.reward,40);assert.equal((await c.op('garage')).balance,190);await assert.rejects(()=>trial(data));
+ assert.equal((await trial({track,op:'board'})).best.ms,108000);
+ assert.deepEqual((await a.op('trial',{track,op:'start',rival:c.username})).ghost,trace);
+ data.token=(await trial({op:'start',track})).token;Date.now=()=>now()+330000;
+ assert.equal((await trial(data)).reward,0);
+ data.token=(await trial({op:'start',track})).token;
+ trace[10][1]+=200;await assert.rejects(()=>trial(data),/Trayectoria/);
+ }finally{Date.now=now}
+ }
+
  assert.equal((await a.op('garage')).balance,150);
  await assert.rejects(()=>a.op('purchase',{item:'rim_frost',quote:1}),{status:409});
  await assert.rejects(()=>a.op('purchase',{username:b.username,item:'rim_frost',quote:60}),{status:409});
@@ -26,6 +48,8 @@ async function main(){
  await assert.rejects(()=>a.buy('boost_2'),{status:409});
  await assert.rejects(()=>a.buy('rim_sun'),{status:409});
  await assert.rejects(()=>a.equip('boost_3'),{status:403});
+ await assert.rejects(()=>a.equip('setup_wing'),{status:403});
+ await assert.rejects(()=>a.op('purchase',{item:'setup_wing',quote:1}),{status:409});
  const res=await Promise.all(Array.from({length:6},()=>a.buy('suit_ember')));
  assert.equal(res.filter(r=>r.duplicate).length,5);
  assert.deepEqual((await a.who()).kit,['suit_ember']);
@@ -108,13 +132,48 @@ async function main(){
  for(let i=0;i<65;i++)await A.recordRace([{...result,raceId:crypto.randomUUID()}]);
  for(const p of Object.values(W.parts))if(p.price)await a.buy(p.id);
  const stash=await a.op('garage');
- assert.deepEqual(stash.pilot,skin);assert.equal(stash.owned.length,42);assert.equal(stash.equipped.length,10);
+ assert.deepEqual(stash.pilot,skin);assert.equal(stash.owned.length,54);assert.equal(stash.equipped.length,13);
  assert.equal(stash.balance,150+120*66-Object.values(W.parts).reduce((s,p)=>s+p.price,0));
  assert.equal(W.equipped(stash.equipped,false).length,6);
- assert.equal(W.equipped(stash.equipped,true).length,10);
+ assert.equal(W.equipped(stash.equipped,true).length,13);
+ for(const slot of W.garage)for(const part of W.gear[slot]){
+  const eq=await a.equip(part.id);
+  assert.equal(eq.balance,stash.balance);
+  assert.equal(W.look((await a.who()).kit)[slot].id,part.id);
+  assert.equal(W.look(W.equipped(eq.equipped,false))[slot].index,0);
+  assert.equal(W.look((await b.who()).kit)[slot].index,0);
+  assert.equal(part.turn+part.pull+part.stop,0);
+ }
+ for(const x of W.gear.setup)for(const y of W.gear.gearbox)for(const z of W.gear.discs){
+  const ids=[x.id,y.id,z.id],b=W.balance(W.look(ids));
+  assert.equal(b.turn+b.pull+b.stop,0);
+  assert.ok(Object.values(b).every(n=>Math.abs(n)<=9));
+  assert.deepEqual(W.equipped(ids,false),[]);
+ }
  for(const k of W.slots)await a.equip(W.gear[k][0].id);
  assert.equal((await a.who()).kit.length,0);
  assert.equal((await a.op('garage')).balance,stash.balance);
- console.log('OK · Dos modelos, migración v157/v158, 5 ediciones, 2 cuentas, 42 compras únicas, 10 espacios, 66 premios, DNF, duplicados, saldo, sesión y niveles.');
+ {
+ const duo=[a,b],ids=[u.accountId,v.accountId],play=async (winner,key=result.season)=>{
+ const raceId=crypto.randomUUID();
+ const list=ids.map((id,i)=>({...result,league:true,finish:winner<0?null:332,raceId,userId:id,season:key,position:i===winner?1:winner<0?null:2}));
+ const r=await A.recordRace(list);await A.recordRace(list);return r
+ };
+ await assert.rejects(()=>a.equip('liga1_shell'),{status:403});
+ await assert.rejects(()=>a.buy('liga0_badge'),{status:403});
+ await assert.rejects(()=>a.op('flag',{country:'xx'}));await a.op('flag',{country:'CL'});
+ let i=0,r;
+ do{r=(await play(0))[ids[0]];i++}while(r.score<500&&i<60);
+ assert.equal(r.shield,2);assert.equal(r.up,true);
+ const loser=(await play(1))[ids[0]];assert.ok(loser.score>=500);assert.equal(loser.shield,1);
+ assert.equal((await a.op('leaderboard',{country:'CL'})).league.rows.length,1);
+ const l=(await a.op('profile')).league;assert.equal(l.races,i+1);assert.equal(l.country,'CL');
+ assert.ok((await a.equip('liga1_shell')).equipped.includes('liga1_shell'));
+ assert.ok(!(await a.equip('shell_base')).equipped.includes('liga1_shell'));
+ const dnf=await play(-1);assert.equal(dnf[ids[0]].delta,-45);
+ const nxt=await play(-1,'2099-01');assert.equal(nxt[ids[0]].score,Math.floor(dnf[ids[0]].score*.65)-45);
+ console.log('OK · Liga, país, premios, ascenso, escudo, DNF, duplicados, reinicio mensual')
+ }
+ console.log('OK · Dos modelos, migración v157/v158, 5 ediciones, 2 cuentas, 54 compras únicas, 13 espacios, 66 premios, DNF, duplicados, saldo, sesión y niveles.');
 }
 main().catch(err=>{console.error(err.message,err.stack);process.exitCode=1});

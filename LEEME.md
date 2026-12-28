@@ -1,4 +1,31 @@
-# GRID RUSH.IO v169 — Rendimiento
+# GRID RUSH.IO v198 · Ligas
+
+Si tienes los recursos v196 o v197, descomprime solo GridRush_v198_2_Juego.zip en la raíz del proyecto y sustituye los archivos anteriores. Para una instalación nueva, descomprime ambos ZIP en la misma carpeta. Conserva DATABASE_URL. Reinicia el servicio Node con npm start. Usa una instancia y PostgreSQL para las cuentas. Las tablas de ligas se crean al acceder al progreso, sin borrar resultados antiguos.
+
+## Competitivo
+Entra con tu cuenta y pulsa Competitivo. Hay hasta 20 pilotos reales con rendimiento de serie. Las salas buscan inicialmente una diferencia máxima de 450 PL y amplían el margen en 450 PL cada 15 segundos. Al confirmar dos pilotos comienza la cuenta atrás de 30 segundos. Salir de la cola antes de la cuenta regresiva en pista no cuesta PL. Si el anfitrión abandona en carrera, otro piloto toma su lugar como anfitrión.
+
+Los puntos de liga (PL) empiezan en 0. El servidor compara la proporción de rivales superados con la esperada según los PL de cada oponente. Con dos pilotos de igual puntuación se ganan 44 PL al vencer y se pierden 24 al terminar segundo. Un abandono, desconexión sin finalizar, inactividad o llegada fuera de plazo resta 45 PL, sin bajar de 0. Hay 90 segundos de margen tras la primera llegada y un límite total de 20 minutos. La carrera se liquida una vez al cerrarse. Los puntos de carrera anteriores siguen su propio sistema y requieren dos llegadas válidas. Las comprobaciones de tiempos son básicas y la simulación del movimiento sigue en el cliente.
+
+## Perfil y temporadas
+Bronce desde 0, Plata 500, Oro 1000, Platino 1500, Diamante 2000, Maestro 2500 y Leyenda 3000. Las dos carreras posteriores a cada ascenso protegen el umbral al finalizar. Un abandono consume la protección de esa carrera y aplica la penalización. Al iniciar otro mes UTC se conserva el 65 % de la última temporada jugada, redondeado hacia abajo. La fecha de salida define la temporada. Se muestran hasta 24 temporadas y los últimos ocho cambios.
+
+El país es opcional, público y declarado por el jugador. El filtro usa el país actual. El ranking mensual muestra hasta 50 pilotos por puntuación de liga. Histórico conserva los puntos de carrera.
+
+Al completar una carrera se habilitan los premios acumulativos según la mejor liga alcanzada. En Tienda → Mi colección se pueden equipar siete títulos, dos cascos, unas llantas y tres pinturas con efectos animados. Las pinturas reutilizan la carrocería, el motor y los accesorios de las ediciones Fénix, Púlsar y Anubis.
+
+## Comprobación local
+Con Node 22.13+ o 24, ejecuta npm run check y npm test en la carpeta extraída. Las pruebas usan una base de datos temporal en memoria y salas simuladas.
+
+# GRID RUSH.IO v197 · Contrarreloj
+Descomprime ambos paquetes en una carpeta y sube el contenido a la raíz. Si ya tienes los recursos v196, actualiza solo el segundo paquete. Reinicia el servidor con npm start. Usa una instancia con PostgreSQL. Las tablas se crean al acceder al progreso. Cada nuevo intento reemplaza al anterior de la misma cuenta. El intento vence a los 15 minutos y se pierde al reiniciar el servidor.
+
+Desde Solo, pulsa Contrarreloj. Una vuelta, tres sectores, auto de serie, de día en seco. Morado indica récord mundial de sector, verde mejora personal, amarillo tiempo más lento y rojo vuelta inválida. El delta compara tu tiempo con el del fantasma a igual distancia. El invitado conserva su mejor tiempo mientras la pestaña siga abierta. Con cuenta se guardan tiempos y trayectorias, visibles como fantasmas para otros jugadores. El reto cambia el lunes a las 00:00 UTC. La validación comprueba muestras, recorrido y tiempos plausibles, sin simular toda la física en el servidor.
+
+# GRID RUSH.IO v196 — DRS y ERS
+
+DRS automático en rectas secas al acelerar desde 115 km/h cerca de otro auto. ERS desde 45 km/h con E o deslizando hacia arriba sobre GAS. Ocho segundos de carga inicial. Recuperación al frenar o soltar el acelerador.
+
 
 ## Crea a tu piloto
 
@@ -97,7 +124,7 @@ En cada largada se sortea día, atardecer o noche con la misma probabilidad, ind
 2. En la raíz del repositorio, elige **Add file → Upload files**. Arrastra los once archivos juntos al recuadro de carga. Todos deben quedar en el mismo nivel.
 3. Comprueba que aparecen los nombres de la tabla. Crea una rama para probar los cambios antes de incorporarlos a `main`, especialmente si el alojamiento se actualiza automáticamente.
 4. Actualiza el servidor y la página en el mismo despliegue. Si el servicio ya ejecuta `npm start`, conserva ese comando y sus variables de entorno.
-5. Al abrir la web, comprueba que se ve la v169, que aparece el monoplaza y que puedes iniciar una carrera. Si ya tenías una partida abierta, recarga la página.
+5. Al abrir la web, comprueba que se ve la v196, que aparece el monoplaza y que puedes iniciar una carrera. Si ya tenías una partida abierta, recarga la página.
 
 | Archivo | Contenido |
 | --- | --- |
@@ -271,3 +298,7 @@ La actualización visual conserva la conducción, los trazados, las zonas de col
 Se mantienen las 13 pistas, las 20 escuderías, las siete vueltas, las copas y las cuentas opcionales. El paquete contiene el código de ejecución y los recursos locales. Se conserva el protocolo 98.
  
 Los créditos de los trazados y el texto de la licencia MIT se conservan dentro del juego. En solitario se consultan desde el perfil del piloto.
+
+## Garaje de cuenta
+
+En Tienda → Garaje hay cuatro alerones, cuatro cajas y cuatro frenos a 120 GD cada uno. Equipa uno por categoría. La pieza de serie es gratuita. Las estadísticas se suman antes de aplicarse sobre las mejoras permanentes en solitario y salas privadas. Las salas públicas y competitivas utilizan el equipo de serie.
