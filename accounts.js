@@ -35,8 +35,8 @@ async function db(){
 function rate(req,kind,key=''){
  const now=Date.now();const ip=String(process.env.RENDER?req.headers['x-forwarded-for']?.split(',').pop()?.trim()||req.socket.remoteAddress:req.socket.remoteAddress).slice(0,100);
  for(const [id,v] of attempts)if(v.until<=now)attempts.delete(id);
- const rules=[[`${kind}:ip:${ip}`,kind==='register'?6:(['profile','leaderboard','garage','trialread','trialsave','equip','purchase','pilot'].includes(kind)?180:20)]];
- if(key&&kind!=='register')rules.push([`${kind}:user:${key}`,10]);
+ const rules=[[`${kind}:ip:${ip}`,kind==='register'?6:(['socialChange','missions','profile','leaderboard','garage','trialread','trialsave','equip','purchase','pilot'].includes(kind)?180:20)]];
+ if(key&&kind!=='register')rules.push([`${kind}:user:${key}`,kind==='socialChange'?100:10]);
  if(attempts.size>10000)throw error('Demasiadas solicitudes. Inténtalo más tarde.',429);
  for(const [id,max] of rules){const v=attempts.get(id);if(v&&v.n>=max)throw error('Demasiados intentos. Espera unos minutos.',429);}
  for(const [id] of rules){let v=attempts.get(id);if(!v){v={n:0,until:now+600000};attempts.set(id,v);}v.n++;}
@@ -189,7 +189,7 @@ async function pilot157(q,user){
  try{return Workshop.pilot(JSON.parse(rows[0].appearance))}catch{return null}
 }
 async function inventory(q,u){
- const income=await q.query('SELECT coalesce(sum(grid_dollars),0)+(SELECT coalesce(sum(reward),0) FROM gr_trials198 WHERE uid=$1) AS earned FROM gr_race_results WHERE user_id=$1',[u.id]);
+ const income=await q.query('SELECT coalesce(sum(grid_dollars),0)+(SELECT coalesce(sum(gd),0) FROM gr_missions199 WHERE uid=$1)+(SELECT coalesce(sum(reward),0) FROM gr_trials198 WHERE uid=$1) AS earned FROM gr_race_results WHERE user_id=$1',[u.id]);
  const {rows}=await q.query('SELECT item,price,bought_at FROM gr_items156 WHERE user_id=$1 ORDER BY bought_at DESC,item',[u.id]);
  const earned=Number(income.rows[0].earned),spent=rows.reduce((s,r)=>s+r.price,0);
  return {username:u.username,pilot:await pilot157(q,u.id),welcome:WELCOME,earned,spent,balance:WELCOME+earned-spent,owned:[...rows.map(r=>r.item),...await unlocked(q,u.id)],history:rows,equipped:await kit(q,u.id)};
@@ -242,7 +242,7 @@ async function garage(p,u,action,b){
 
 let progressionPromise;
 async function progressionDb(){
- if(!progressionPromise)progressionPromise=(async()=>{const p=await db();await p.query(progressionSchema);await p.query(storeSchema);await p.query(schema198);await p.query(leagueSchema);return p;})().catch(e=>{progressionPromise=null;accountDiagnostic('Progression initialization failed',e);throw error('Las estadísticas no están disponibles temporalmente.',503);});
+ if(!progressionPromise)progressionPromise=(async()=>{const p=await db();await p.query(progressionSchema);await p.query(storeSchema);await p.query(schema198);await p.query(leagueSchema);await p.query(missionSchema);await p.query(socialSchema);return p;})().catch(e=>{progressionPromise=null;accountDiagnostic('Progression initialization failed',e);throw error('Las estadísticas no están disponibles temporalmente.',503);});
  return progressionPromise;
 }
 const seasonKey=(ms=Date.now())=>new Date(ms).toISOString().slice(0,7);
@@ -283,8 +283,8 @@ async function progression(req,action,b){
  const [stats,rank,recent]=await Promise.all([p.query(`SELECT count(*)::int AS races, count(position)::int AS finishes,
  count(*) FILTER(WHERE position IS NULL)::int AS dnf, count(*) FILTER(WHERE position=1)::int AS wins,
  count(*) FILTER(WHERE position<=3)::int AS podiums, count(*) FILTER(WHERE grid_position=1)::int AS poles,
- count(*) FILTER(WHERE cup_win)::int AS cups, coalesce(sum(xp),0)::int AS xp,
- coalesce(sum(grid_dollars),0)+$2+(SELECT coalesce(sum(reward),0) FROM gr_trials198 WHERE uid=$1)-(SELECT coalesce(sum(price),0) FROM gr_items156 WHERE user_id=$1) AS grid_dollars, coalesce(sum(season_points),0)::int AS points
+ count(*) FILTER(WHERE cup_win)::int AS cups, (coalesce(sum(xp),0)+(SELECT coalesce(sum(xp),0) FROM gr_missions199 WHERE uid=$1))::int AS xp,
+ coalesce(sum(grid_dollars),0)+(SELECT coalesce(sum(gd),0) FROM gr_missions199 WHERE uid=$1)+$2+(SELECT coalesce(sum(reward),0) FROM gr_trials198 WHERE uid=$1)-(SELECT coalesce(sum(price),0) FROM gr_items156 WHERE user_id=$1) AS grid_dollars, coalesce(sum(season_points),0)::int AS points
  FROM gr_race_results WHERE user_id=$1`,[u.id,WELCOME]),p.query(rankCTE+' SELECT rank,points,races,wins FROM ranked WHERE user_id=$2',[now,u.id]),p.query(`SELECT started_at,track,public_race,ranked,grid_position,position,finish_seconds,season_points,xp,cup_win,grid_dollars FROM gr_race_results WHERE user_id=$1 ORDER BY started_at DESC,race_id DESC LIMIT 8`,[u.id])]);
  const st=stats.rows[0],xp=st.xp;
  return {username:u.username,season:now,league:await leagueProfile(p,u.id,now),stats:st,level:1+Math.floor(xp/500),levelXP:xp%500,nextLevelXP:500,seasonRank:rank.rows[0]||null,recent:recent.rows};
@@ -343,8 +343,81 @@ async function trial198(req,b){
  return {rows,history,best,global,weekly}
 }
 
+const missionSchema=`CREATE TABLE IF NOT EXISTS gr_missions199(
+ uid uuid REFERENCES gr_users(id) ON DELETE CASCADE, objective varchar(40) NOT NULL,
+ gd integer NOT NULL CHECK(gd>0),xp integer NOT NULL CHECK(xp>0),
+ collected_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(uid,objective));
+ CREATE INDEX IF NOT EXISTS gr_mission_races ON gr_race_results(user_id,started_at);
+ CREATE INDEX IF NOT EXISTS gr_mission_trials ON gr_trials198(uid,stamp);`;
+const DAY199=86400000;
+function goals199(start,weekly,races,times,paid){
+ const prefix=(weekly?'w':'d')+start+'-',rotation=Math.floor(start/(weekly?7*DAY199:DAY199))%3;
+ const list=[];
+ function add(title,value,target,gd,xp){
+  const id=prefix+list.length;
+  list.push({id,title,value:Math.min(Number(value),target),target,gd,xp,claimed:paid.has(id)})
+ }
+ const count=Number(races.total),laps=Number(times.total);
+ if(weekly){
+  add('Completa carreras online',count,6,45,100);
+  add('Termina en circuitos distintos online',races.tracks,3,40,90);
+  add('Registra vueltas válidas en Contrarreloj',laps,7,35,80);
+  add('Marca un tiempo en circuitos distintos',times.tracks,4,40,90);
+  if(rotation===0)add('Termina en el top 5 online',races.top5,3,50,100);
+  if(rotation===1)add('Sube al podio online',races.podium,2,50,100);
+  if(rotation===2)add('Gana posiciones entre salida y meta online',races.gained,5,50,100)
+ }else{
+  add('Termina una carrera online',count,1,10,25);
+  add('Registra una vuelta válida en Contrarreloj',laps,1,10,25);
+  if(rotation===0)add('Termina en el top 10 online',races.top10,1,15,35);
+  if(rotation===1)add('Marca un tiempo en dos circuitos de Contrarreloj',times.tracks,2,15,35);
+  if(rotation===2)add('Gana una posición de salida a meta online',races.gained,1,15,35)
+ }
+ add(weekly?'Bono semanal':'Bono diario',list.filter(x=>x.value===x.target).length,list.length,weekly?90:25,weekly?150:50);
+ return list
+}
+async function missions199(q,id,now){
+ const day=Math.floor(now/DAY199)*DAY199,week=Math.floor((day+3*DAY199)/(7*DAY199))*7*DAY199-3*DAY199;
+ const paid=new Set((await q.query('SELECT objective FROM gr_missions199 WHERE uid=$1 AND collected_at>=$2',[id,new Date(week-7*DAY199).toISOString()])).rows.map(x=>x.objective));
+ async function period(start,weekly){
+  const end=start+(weekly?7:1)*DAY199;
+  const r=await q.query(`SELECT count(*) AS total,count(DISTINCT track) AS tracks,
+    count(*) FILTER(WHERE position<=10) AS top10,count(*) FILTER(WHERE position<=5) AS top5,
+    count(*) FILTER(WHERE position<=3) AS podium,
+    coalesce(sum(CASE WHEN grid_position>position THEN grid_position-position ELSE 0 END),0) AS gained
+    FROM gr_race_results WHERE user_id=$1 AND position IS NOT NULL AND started_at>=$2 AND started_at<$3`,
+    [id,new Date(start).toISOString(),new Date(end).toISOString()]);
+  const t=await q.query('SELECT count(*) AS total,count(DISTINCT track) AS tracks FROM gr_trials198 WHERE uid=$1 AND stamp>=$2 AND stamp<$3',[id,start,end]);
+  return {end,weekly,items:goals199(start,weekly,r.rows[0],t.rows[0],paid)}
+ }
+ const periods=await Promise.all([period(day,false),period(week,true),period(day-DAY199,false),period(week-7*DAY199,true)]);
+ const ready=x=>!x.claimed&&x.value===x.target;
+ const previous=periods.slice(2).flatMap(group=>group.items.filter(ready).map(x=>({...x,weekly:group.weekly})));
+ return {now,groups:periods.slice(0,2),previous,pending:periods.flatMap(p=>p.items).filter(ready).length}
+}
+async function missionRequest199(req,b){
+ rate(req,'missions');
+ const u=await current(req);if(!u)throw error('Inicia sesión para consultar misiones.',401);
+ const p=await progressionDb();
+ if(!b.claim)return missions199(p,u.id,Date.now());
+ if(b.username!==u.username)throw error('Cambió la cuenta. Abre Misiones de nuevo.',409);
+ return tx(p,async q=>{
+  await q.query('SELECT id FROM gr_users WHERE id=$1 FOR UPDATE',[u.id]);
+  const now=Date.now(),panel=await missions199(q,u.id,now);
+  const all=[...panel.groups.flatMap(g=>g.items),...panel.previous];
+  const ready=all.filter(x=>!x.claimed&&x.value===x.target&&(b.claim==='all'||b.claim===x.id));
+  let gd=0,xp=0;
+  for(const x of ready){
+   const result=await q.query('INSERT INTO gr_missions199(uid,objective,gd,xp,collected_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(uid,objective) DO NOTHING',[u.id,x.id,x.gd,x.xp,new Date(now).toISOString()]);
+   if(result.rowCount){gd+=x.gd;xp+=x.xp}
+  }
+  return {...await missions199(q,u.id,now),award:{gd,xp}}
+ })
+}
+
 async function auth(req,res,action,b){
  sameOrigin(req);
+ if(action==='missions')return missionRequest199(req,b);
  if(action==='flag'){
   rate(req,'profile');const u=await current(req);if(!u)throw error('Inicia sesión.',401);
   if(b.country!==''&&!countries.includes(b.country))throw error('País inválido.');
@@ -386,4 +459,62 @@ async function identity(req,b){
  if(b.account!==true)return b;sameOrigin(req);const u=await current(req);if(!u)throw error('Tu sesión expiró. Inicia sesión o juega como invitado.',401);const db157=await progressionDb();
  const [gear,appearance]=await Promise.all([kit(db157,u.id),pilot157(db157,u.id)]);
  return {...b,name:u.username,rating:(await standing(db157,u.id,seasonKey())).score,registered:true,accountId:u.id,kit:gear,pilot:appearance};}
-module.exports={auth,identity,recordRace,raceGridDollars};
+const socialSchema=`CREATE TABLE IF NOT EXISTS gr_links200(
+ low_id uuid REFERENCES gr_users(id) ON DELETE CASCADE,high_id uuid REFERENCES gr_users(id) ON DELETE CASCADE,
+ sender uuid NOT NULL,accepted boolean NOT NULL,PRIMARY KEY(low_id,high_id));
+ CREATE INDEX IF NOT EXISTS gr_links200_high ON gr_links200(high_id);
+ CREATE TABLE IF NOT EXISTS gr_mutes200(
+ owner_id uuid REFERENCES gr_users(id) ON DELETE CASCADE,other_id uuid REFERENCES gr_users(id) ON DELETE CASCADE,
+ PRIMARY KEY(owner_id,other_id));
+ CREATE INDEX IF NOT EXISTS gr_mutes200_other ON gr_mutes200(other_id);
+ CREATE TABLE IF NOT EXISTS gr_whisper200(uid uuid PRIMARY KEY REFERENCES gr_users(id) ON DELETE CASCADE);`;
+async function social200(req,b){
+ sameOrigin(req);
+ const me=await current(req);if(!me)throw error('Inicia sesión para acceder a Amigos.',401);
+ if(b.username!==me.username)throw error('La sesión cambió. Vuelve a entrar.',409);
+ const db=await progressionDb(),id=me.id;
+ const ops=['list','request','accept','decline','cancel','remove','block','unblock','whispers','invite','dismiss','redeem','say'];
+ if(!ops.includes(b.op))throw error('Acción inválida');
+ if(!['list','say'].includes(b.op))rate(req,b.op==='request'?'friendRequest':'socialChange',id);
+ if(b.op==='whispers'){
+  if(typeof b.enabled!=='boolean')throw error('Opción inválida');
+  if(b.enabled)await db.query('INSERT INTO gr_whisper200(uid) VALUES($1) ON CONFLICT(uid) DO NOTHING',[id]);
+  else await db.query('DELETE FROM gr_whisper200 WHERE uid=$1',[id])
+ }
+ if(['request','accept','decline','cancel','remove','block','unblock'].includes(b.op)){
+  const name=username(b.target).toLowerCase();
+  const peer=(await db.query('SELECT id FROM gr_users WHERE username_key=$1',[name])).rows[0]?.id;
+  if(!peer||peer===id)throw error('Revisa el nombre de piloto.');
+  const pair=[id,peer].sort();
+  await tx(db,async q=>{
+   for(const key of pair)await q.query('SELECT id FROM gr_users WHERE id=$1 FOR UPDATE',[key]);
+   const clear=()=>q.query('DELETE FROM gr_links200 WHERE low_id=$1 AND high_id=$2',pair);
+   if(b.op==='block'){
+    await clear();await q.query('INSERT INTO gr_mutes200(owner_id,other_id) VALUES($1,$2) ON CONFLICT(owner_id,other_id) DO NOTHING',[id,peer]);return
+   }
+   if(b.op==='unblock'){await q.query('DELETE FROM gr_mutes200 WHERE owner_id=$1 AND other_id=$2',[id,peer]);return}
+   const blocked=await q.query('SELECT owner_id FROM gr_mutes200 WHERE (owner_id=$1 AND other_id=$2) OR (owner_id=$2 AND other_id=$1)',pair);
+   if(blocked.rows.length)throw error('Solicitud no disponible.',403);
+   const link=(await q.query('SELECT sender,accepted FROM gr_links200 WHERE low_id=$1 AND high_id=$2',pair)).rows[0];
+   if(b.op==='request'){
+    if(link)throw error('Ya son amigos o hay una solicitud pendiente.',409);
+    for(const key of pair)if(Number((await q.query('SELECT count(*) AS n FROM gr_links200 WHERE low_id=$1 OR high_id=$1',[key])).rows[0].n)>=150)throw error('Límite de contactos alcanzado.');
+    await q.query('INSERT INTO gr_links200(low_id,high_id,sender,accepted) VALUES($1,$2,$3,$4)',[...pair,id,false]);return
+   }
+   if(!link||!!link.accepted!==(b.op==='remove')||(!link.accepted&&(link.sender===id)!==(b.op==='cancel')))throw error('Solicitud no disponible.',403);
+   if(b.op==='accept')await q.query('UPDATE gr_links200 SET accepted=$3 WHERE low_id=$1 AND high_id=$2',[...pair,true]);
+   else await clear()
+  })
+ }
+ const [links,mutes,pref]=await Promise.all([
+  db.query(`SELECT u.id,u.username,l.sender,l.accepted,w.uid AS consent FROM gr_links200 l
+   JOIN gr_users u ON u.id=CASE WHEN l.low_id=$1 THEN l.high_id ELSE l.low_id END
+   LEFT JOIN gr_whisper200 w ON w.uid=u.id
+   WHERE l.low_id=$1 OR l.high_id=$1 ORDER BY u.username_key`,[id]),
+  db.query(`SELECT m.owner_id,u.id,u.username FROM gr_mutes200 m JOIN gr_users u ON u.id=CASE WHEN m.owner_id=$1 THEN m.other_id ELSE m.owner_id END
+   WHERE m.owner_id=$1 OR m.other_id=$1`,[id]),
+  db.query('SELECT uid FROM gr_whisper200 WHERE uid=$1',[id])]);
+ return {me,links:links.rows,mutes:mutes.rows,enabled:!!pref.rows.length}
+}
+
+module.exports={auth,identity,recordRace,raceGridDollars,social200};

@@ -1,3 +1,60 @@
+# GRID RUSH.IO v200.2 · Entornos de carrera
+
+Si ya instalaste la v200.1, extrae solo GridRush_v200.2_2_Juego.zip en la raíz, reemplaza los archivos de la versión anterior, reinicia el servidor Node y recarga la página. Para una instalación nueva, extrae ambos paquetes v200.2 en la misma carpeta. No cambian la base de datos ni las dependencias.
+
+Los panoramas se generan por pista y clima. El follaje bajo comparte la textura de las tribunas. Se conservan el QR de las salas privadas, los trazados, los límites de pista y los puntos de colisión. Para revisar los detalles, prueba el puerto de Mónaco, las pagodas de Suzuka y las dunas de Sakhir.
+
+## Historial de versiones
+
+# GRID RUSH.IO v200.1 · Invitaciones por QR
+
+Si ya tienes la v200, extrae solo GridRush_v200.1_2_Juego.zip en la raíz y sustituye los archivos anteriores. Para una instalación nueva extrae ambos paquetes juntos. Reinicia el servicio Node y vuelve a cargar el juego. No hay cambios de base de datos ni dependencias de ejecución nuevas.
+
+1. Crea una sala privada y pulsa QR junto a Copiar código.
+2. Muestra la imagen a los jugadores o usa Copiar enlace. Compartir aparece si el navegador lo admite.
+3. Al escanear, el jugador puede escribir su nombre de invitado o usar Mi cuenta. Pulsa Entrar a la sala para confirmar.
+
+Se genera el QR localmente. El enlace incluye el origen del juego, el código y un identificador aleatorio de esa sala. No incluye la contraseña, sesión ni clave del jugador. Quien reciba el enlace podrá intentar entrar, igual que con el código manual. El QR se puede reutilizar mientras la misma sala vuelva a estar disponible en el lobby. No reserva una plaza y deja de servir al cerrarse la sala.
+
+Usa la URL pública de tu servidor, accesible desde los teléfonos. Un enlace localhost apunta al dispositivo que lo abre. El QR no está disponible en salas públicas, colas de emparejamiento ni durante la carrera. El chat de la v200 mantiene sus restricciones.
+
+El generador incluido en el HTML está basado en QRCode for JavaScript. Conserva LICENCIA-QR.txt junto al proyecto.
+
+# GRID RUSH.IO v200 · Amigos e invitaciones
+
+Si ya tienes la v199, extrae solamente GridRush_v200_2_Juego.zip y sustituye los archivos de la raíz del proyecto. En una instalación nueva extrae los dos ZIP juntos. Conserva DATABASE_URL y reinicia el servicio Node en una instancia. La cuenta de PostgreSQL debe poder crear tablas e índices. Los datos de versiones anteriores se conservan.
+
+## Amigos
+
+Inicia sesión y abre Amigos desde Inicio. Añade a otro piloto por el nombre exacto de su cuenta. Puedes aceptar, rechazar o cancelar solicitudes, eliminar amigos y desbloquear pilotos desde Privacidad. El contador incluye solicitudes e invitaciones. El panel se actualiza automáticamente y tiene un botón para actualizar de inmediato.
+
+Crea una sala privada desde Amigos o abre Amigos en una sala privada ya creada. Pulsa Invitar junto al nombre. El destinatario puede pulsar Entrar desde su panel sin escribir códigos. La invitación es individual y caduca en dos minutos o al iniciar la carrera. El jugador debe salir de cualquier otra sala para entrar.
+
+## Chat rápido
+
+Solo los jugadores con cuenta presentes en una sala privada pueden usarlo antes de la carrera. El canal Grupo se dirige a los participantes registrados de la sala. Los susurros están desactivados inicialmente. Para usarlos, ambos amigos deben habilitarlos en Privacidad y estar en la misma sala. En Chat de sala, selecciona el destinatario y pulsa una de las doce frases. Si el destinatario deja de estar disponible, se cierra la pestaña de chat.
+
+No se permite texto libre. No hay mensajes globales, chat público ni buzón de mensajes privados. El servidor acepta identificadores de frases y comprueba el canal y la relación entre jugadores. Las frases permanecen en memoria como máximo dos minutos y se eliminan al comenzar la carrera. Bloquear elimina la amistad y evita el contacto social, pero no impide coincidir en una carrera o entrar con el código de sala.
+
+## Pruebas
+
+Con Node 22.13+ o 24, ejecuta npm run check y npm test en la raíz. Las pruebas de cuentas utilizan SQLite temporal. social.cjs prueba las rutas con sesiones simuladas y salas locales sin abrir un puerto.
+
+# GRID RUSH.IO v199 · Misiones
+
+Si ya tienes v198, extrae únicamente GridRush_v199_2_Juego.zip en la raíz del proyecto y sustituye los archivos anteriores. En una instalación nueva extrae los dos ZIP en la misma carpeta. Conserva DATABASE_URL y reinicia el servidor Node. El servidor necesita permisos de creación de tablas e índices en PostgreSQL. No hace falta borrar datos anteriores.
+
+## Panel de piloto → Misiones
+
+Solo para cuentas. El número rojo incluye todos los premios pendientes. Puedes cobrar un premio individual o usar Cobrar todo para recoger ambas pestañas, incluidos los pendientes del período anterior. El servidor calcula las cantidades y acredita cada premio una sola vez. Los Grid Dollars se suman a la billetera y la experiencia al nivel de piloto. No cambian los puntos de liga.
+
+- Diarias. Finaliza una carrera online, registra una vuelta válida y cumple un objetivo rotativo. Las tres misiones con su bono entregan 60 GD y 135 XP.
+- Semanales. Finaliza seis carreras online, termina en tres circuitos distintos, registra siete vueltas válidas y marca tiempos de Contrarreloj en cuatro circuitos distintos. El quinto objetivo rota entre top 5, podios y posiciones ganadas. Con el bono suman 300 GD y 610 XP.
+- La renovación diaria ocurre a las 00:00 UTC. Las semanales cambian el lunes a la misma hora. Los premios se mantienen un período adicional para cobrarlos. El bono se habilita al completar el grupo.
+- Las carreras online cuentan por su fecha de salida una vez guardado el resultado final. Los abandonos y las carreras locales con IA no cuentan. En Contrarreloj se usa la hora de registro de la vuelta válida. Las posiciones ganadas se calculan desde el puesto de salida hasta la meta. Se incluyen resultados válidos ya guardados de los períodos vigentes y anteriores.
+
+Ejecuta npm run check y npm test con Node 22.13+ o 24 para repetir las pruebas locales sin tocar la base de producción.
+
 # GRID RUSH.IO v198 · Ligas
 
 Si tienes los recursos v196 o v197, descomprime solo GridRush_v198_2_Juego.zip en la raíz del proyecto y sustituye los archivos anteriores. Para una instalación nueva, descomprime ambos ZIP en la misma carpeta. Conserva DATABASE_URL. Reinicia el servicio Node con npm start. Usa una instancia y PostgreSQL para las cuentas. Las tablas de ligas se crean al acceder al progreso, sin borrar resultados antiguos.
