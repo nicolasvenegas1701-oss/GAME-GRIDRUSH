@@ -1,3 +1,27 @@
+# GRID RUSH.IO v201 · Inmersión durante la carrera
+
+Con la v200.4 separada, extrae GridRush_v201_2_Juego.zip en la raíz y reemplaza los archivos. En una instalación completa extrae los dos paquetes juntos. Conserva el nombre GridRush_v39_Multiplayer.html. Reinicia Node y recarga la página. El HTML independiente es para pruebas locales y no hace falta subirlo.
+
+En la vista 3D WebGL se acumula suciedad, se desgasta la banda de rodadura y los discos se encienden bajo frenada intensa. Los discos se aprecian mejor de costado. El casco sigue los giros y los alerones vibran a alta velocidad. El aire caliente se aprecia en seco en calidad alta o intermedia. La preferencia de movimiento reducido desactiva estas animaciones. Los restos de goma aumentan en las curvas y las frenadas dejan hasta 480 segmentos dobles por carrera. Los efectos son locales y visuales. No cambian la conducción ni las estadísticas.
+
+# GRID RUSH.IO v200.4 · Sonido del ERS
+
+Esta edición añade pequeñas descargas al sonido del ERS y mantiene su nivel medio. No cambia la física ni requiere nuevas dependencias o migraciones.
+
+## Instalación en GitHub
+
+Si ya tienes la v200.3 separada, descomprime solo GridRush_v200.4_2_Juego.zip. Para una instalación completa, extrae ambos paquetes en la misma carpeta. Sube el contenido a la raíz del repositorio y reemplaza los archivos anteriores. Conserva el nombre GridRush_v39_Multiplayer.html que utiliza server.js. No subas los ZIP ni el HTML independiente de prueba.
+
+En Render conserva la configuración y las variables de entorno actuales. Despliega el commit si el despliegue automático está desactivado. Recarga la página y prueba el ERS acelerando en recta con E o con la zona ERS del acelerador táctil.
+
+## Versiones anteriores
+
+# GRID RUSH.IO v200.3 · Impulso eléctrico
+
+Con la v200.2 instalada basta extraer GridRush_v200.3_2_Juego.zip en la raíz, sustituir los archivos, reiniciar Node y recargar la página. Para una instalación nueva, extrae los dos paquetes v200.3 juntos.
+
+Acelera en pista a partir de 45 km/h y mantén E o la zona ERS del acelerador táctil. Los arcos y el sonido corresponden al despliegue del jugador local. El volumen depende de Efectos. La preferencia de movimiento reducido deja un resplandor y líneas fijas. Sin cambios de física, batería o red.
+
 # GRID RUSH.IO v200.2 · Entornos de carrera
 
 Si ya instalaste la v200.1, extrae solo GridRush_v200.2_2_Juego.zip en la raíz, reemplaza los archivos de la versión anterior, reinicia el servidor Node y recarga la página. Para una instalación nueva, extrae ambos paquetes v200.2 en la misma carpeta. No cambian la base de datos ni las dependencias.
